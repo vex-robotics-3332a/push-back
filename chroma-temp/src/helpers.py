@@ -1,0 +1,89 @@
+import math
+
+class CartesianVector:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+    def __add__(self, other):
+        return CartesianVector(self.x + other.x, self.y + other.y)
+    
+    def __sub__(self, other):
+        return CartesianVector(self.x - other.x, self.y - other.y)
+    
+    def __mul__(self, other):
+        return CartesianVector(self.x * other.x, self.y * other.y)
+    
+    def __truediv__(self, other):
+        return CartesianVector(self.x / other.x, self.y / other.y)
+    
+    def __repr__(self):
+        return "CartesianVector(x" + self.x + ", y=" + self.y + ")"
+    
+    def rotate(self, theta):
+        return CartesianVector(self.x * math.cos(math.radians(theta)) - self.y * math.sin(math.radians(theta)), self.x * math.sin(math.radians(theta)) + self.y * math.cos(math.radians(theta)))
+    
+    def to_polar(self):
+        return PolarVector(math.sqrt(self.x**2 + self.y**2), math.degrees(math.atan2(self.y, self.x)))
+
+class PolarVector:
+    def __init__(self, magnitude, theta):
+        self.magnitude = magnitude
+        self.theta = theta
+
+    def __add__(self, other):
+        return PolarVector(self.magnitude + other.magnitude, self.theta + other.theta)
+    
+    def __sub__(self, other):
+        return PolarVector(self.magnitude - other.magnitude, self.theta - other.theta)
+    
+    def __mul__(self, other):
+        return PolarVector(self.magnitude * other.magnitude, self.theta + other.theta)
+    
+    def __truediv__(self, other):
+        return PolarVector(self.magnitude / other.magnitude, self.theta - other.theta)
+    
+    def __repr__(self):
+        return "PolarVector(magnitude=" + str(self.magnitude) + ", theta=" + str(self.theta) + ")"
+    
+    def rotate(self, theta):
+        return PolarVector(self.magnitude, self.theta + theta)
+    
+    def to_cartesian(self):
+        return CartesianVector(self.magnitude * math.cos(math.radians(self.theta)), self.magnitude * math.sin(math.radians(self.theta)))
+
+class Pose:
+    def __init__(self, x: float = None, y: float = None , heading: float = None) -> None:
+        self.x = x
+        self.y = y
+        self.heading = heading
+    
+    def set(self, x: float = None, y: float = None , heading: float = None) -> None:
+        self.x = x if x is not None else self.x
+        self.y = y if y is not None else self.y
+        self.heading = heading if heading != None else self.heading
+    
+    def __repr__(self):
+        return "X: " + str(self.x) + ", Y: " + str(self.y) + ", Heading: " + str(self.heading)
+
+def angle_difference(theta_1, theta_2):
+    diff = theta_2 - theta_1
+    if diff > 180:
+        diff -= 360
+    elif diff < -180:
+        diff += 360
+    return diff
+
+def convert_to_360(theta):
+    return theta % 360 
+
+def convert_to_180(theta):
+    return theta % 180
+
+
+def average_angle(theta_1, theta_2):
+    theta_1 = convert_to_360(theta_1)
+    theta_2 = convert_to_360(theta_2)    
+    diff = angle_difference(theta_1, theta_2)
+    result = theta_1 + diff / 2
+    return convert_to_360(result)
