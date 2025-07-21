@@ -12,8 +12,13 @@ class PID:
         self.previous_integral = 0
         self.previous_power = 0
         self.delta_time = 10
+
+    def reset(self):
+        self.previous_error = 0
+        self.previous_integral = 0
+        self.previous_power = 0
     
-    def output(self, error, scaler=1):
+    def get_change(self, error, scaler=1):
         #scaler should be percentage speed/100 if this is used for 
         proportional = error
         integral = self.previous_integral + self.delta_time * error
@@ -34,17 +39,46 @@ class PID:
 
 
 class MotionControl:
-    def __init__(self, localization, linear_pid=None, horizontal_pid=None):
+    def __init__(self, localization, linear_pid=None, horizontal_pid=None, angular_pid=None):
         #localization object is required to get pose
         self.localization = localization
         self.linear_pid = linear_pid
         self.horizontal_pid = horizontal_pid
+        self.angular_pid = angular_pid
 
-    def get_global_error_vec(self, starting_pose, desired_pose):
+    def _get_global_error_vec(self, starting_pose, desired_pose):
         return CartesianVector(desired_pose.x - starting_pose.x, desired_pose.y - starting_pose.y)
     
     def get_local_error(self, starting_pose, desired_pose):
-        global_error = self.get_global_error_vec(starting_pose, desired_pose)
+        global_error = self._get_global_error_vec(starting_pose, desired_pose)
         return global_error.rotate(starting_pose.heading)
+    
+    def reset_pid(self):
+        self.linear_pid.reset()
+        self.horizontal_pid.reset()
+        self.angular_pid.reset()
+    
+    def get_linear_motion_vector(self, max_speed, current_speed, current_pose, desired_pose):
+        errors = self.get_local_error(current_pose, desired_pose)
+        error_scaler = current_speed/max_speed
+        horizontal_change = self.horizontal_pid.get_change(errors.x, error_scaler)
+        linear_speed = self.linear_pid.get_change(errors.y, error_scaler)
+        if linear_speed > max_speed:
+            linear_speed = max_speed
+        
+        return CartesianVector(horizontal_change, linear_speed)
+    
+    def get_angular_power(self, max_speed, current_angle, desired_angle):
+        error = desired_angle - current_angle
+        angular_speed = self.angular_pid.get_change(error)
+        if angular_speed > max_speed:
+            angular_speed = max_speed
+
+        return angular_speed
+        
+
+        
+
+        
     
     
