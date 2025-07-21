@@ -4,9 +4,7 @@ import math
 '''
 Before running tests, run:
 
-export PYTHONPATH=~/code/vex/chroma-temp/src
-
-This 
+export PYTHONPATH=~/code/vex/push-back/chroma-temp/src
 '''
 
 def create_stub_tracker(movement_amount, wheel_diameter, offset=0) -> TrackingWheel:

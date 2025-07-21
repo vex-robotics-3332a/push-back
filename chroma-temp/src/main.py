@@ -10,9 +10,8 @@
 # Library imports
 import vex
 from odom import Odometry, TrackingWheel
-from autonomous import Localization, Pose
+from localization import Localization, Pose
 from hal.imu import Imu
-import random
 
 
 # configuration

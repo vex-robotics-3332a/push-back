@@ -29,6 +29,4 @@ class Localization:
             previous_theta = current_theta
 
             vex.wait(10, vex.MSEC)
-    
-    def check_if_works(self):
-        print("YOOOOO IM HERE HI CHAT")
+        

@@ -18,7 +18,10 @@ class CartesianVector:
         return CartesianVector(self.x / other.x, self.y / other.y)
     
     def __repr__(self):
-        return "CartesianVector(x" + self.x + ", y=" + self.y + ")"
+        return "CartesianVector(x=" + str(self.x) + ", y=" + str(self.y) + ")"
+    
+    def __str__(self):
+        return "CartesianVector(x=" + str(round(self.x, 2)) + ", y=" + str(round(self.y, 2)) + ")"
     
     def rotate(self, theta):
         return CartesianVector(self.x * math.cos(math.radians(theta)) - self.y * math.sin(math.radians(theta)), self.x * math.sin(math.radians(theta)) + self.y * math.cos(math.radians(theta)))
@@ -46,6 +49,9 @@ class PolarVector:
     def __repr__(self):
         return "PolarVector(magnitude=" + str(self.magnitude) + ", theta=" + str(self.theta) + ")"
     
+    def __str__(self):
+        return "PolarVector(magnitude=" + str(round(self.magnitude), 2) + ", theta=" + str(round(self.theta), 2) + ")"
+    
     def rotate(self, theta):
         return PolarVector(self.magnitude, self.theta + theta)
     
@@ -53,12 +59,12 @@ class PolarVector:
         return CartesianVector(self.magnitude * math.cos(math.radians(self.theta)), self.magnitude * math.sin(math.radians(self.theta)))
 
 class Pose:
-    def __init__(self, x: float = None, y: float = None , heading: float = None) -> None:
+    def __init__(self, x: float, y: float , heading: float) -> None:
         self.x = x
         self.y = y
         self.heading = heading
     
-    def set(self, x: float = None, y: float = None , heading: float = None) -> None:
+    def set(self, x: float, y: float , heading: float) -> None:
         self.x = x if x is not None else self.x
         self.y = y if y is not None else self.y
         self.heading = heading if heading != None else self.heading

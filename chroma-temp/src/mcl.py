@@ -1,5 +1,5 @@
 #THIS IS A PSUEDOCODE, PLEASE DO NOT INCLUDE IN MAIN
-from autonomous import Pose
+from localization import Pose
 
 class Particle:
     def __init__(self, pose):
