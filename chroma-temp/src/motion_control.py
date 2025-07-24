@@ -1,7 +1,8 @@
-from helpers import CartesianVector
+from helpers import CartesianVector, angle_difference, convert_to_360
+import math
 
 class PID:
-    def __init__(self, Kp, Ki, Kd, slew):
+    def __init__(self, Kp, Ki, Kd, slew=float("inf")):
         #I never use Ki so good luck with that (and anti-windup idfk what that does)
         self.kp = Kp
         self.ki = Ki
@@ -20,17 +21,17 @@ class PID:
     
     def get_change(self, error, scaler=1):
         #scaler should be percentage speed/100 if this is used for 
-        proportional = error
-        integral = self.previous_integral + self.delta_time * error
-        derivative = (error - self.previous_error) / self.delta_time
-        output_power = (proportional * self.kp + integral * self.ki + derivative * self.kd) * scaler
+        proportional = error * self.kp
+        integral = (self.previous_integral + self.delta_time * error) * self.ki
+        derivative = ((error - self.previous_error) / self.delta_time) * self.kd
+        output_power = proportional + integral + derivative
 
         power_change = output_power - self.previous_power
-        if abs(power_change) > self.slew:
-            if power_change > 0:
-                output_power = self.previous_power + self.slew
-            else:
-                output_power = self.previous_power - self.slew
+        # if abs(power_change) > self.slew:
+        #     if power_change > 0:
+        #         output_power = self.previous_power + self.slew
+        #     else:
+        #         output_power = self.previous_power - self.slew
 
         self.previous_power = output_power
         self.previous_integral = integral
@@ -51,8 +52,8 @@ class MotionControl:
     
     def get_local_error(self, starting_pose, desired_pose):
         global_error = self._get_global_error_vec(starting_pose, desired_pose)
-        return global_error.rotate(starting_pose.heading)
-    
+        return global_error.rotate(math.degrees(math.atan2(desired_pose.y - starting_pose.y, desired_pose.x - starting_pose.x)))
+
     def reset_pid(self):
         self.linear_pid.reset()
         self.horizontal_pid.reset()
@@ -61,12 +62,11 @@ class MotionControl:
     def get_linear_motion_vector(self, max_speed, current_speed, current_pose, desired_pose):
         errors = self.get_local_error(current_pose, desired_pose)
         error_scaler = current_speed/max_speed
-        horizontal_change = self.horizontal_pid.get_change(errors.x, error_scaler)
-        linear_speed = self.linear_pid.get_change(errors.y, error_scaler)
+        horizontal_change = self.horizontal_pid.get_change(errors.y, error_scaler)
+        linear_speed = self.linear_pid.get_change(errors.x)
         if linear_speed > max_speed:
             linear_speed = max_speed
-        
-        return CartesianVector(horizontal_change, linear_speed)
+        return CartesianVector(linear_speed, horizontal_change)
     
     def get_angular_power(self, max_speed, current_angle, desired_angle):
         error = desired_angle - current_angle
@@ -75,6 +75,23 @@ class MotionControl:
             angular_speed = max_speed
 
         return angular_speed
+    
+    def get_queen_motion(self, max_speed, current_speed, current_pose, desired_pose):
+        linear_error = self.get_local_error(current_pose, desired_pose).x
+        desired_heading = convert_to_360(math.degrees(math.atan2(desired_pose.y - current_pose.y, desired_pose.x - current_pose.x)))
+        delta_heading = angle_difference(desired_heading, current_pose.heading)
+        horizontal_error = math.tan(math.radians(delta_heading)) * linear_error
+        # print("Desired: " + str(math.atan2(desired_pose.y - current_pose.y, desired_pose.x - current_pose.x)))
+        # print("delta: " + str(delta_heading))
+        print("horz err: " + str(horizontal_error))
+
+        linear_vel = self.linear_pid.get_change(linear_error)
+        horizontal_vel = self.linear_pid.get_change(horizontal_error)
+        if linear_vel > max_speed:
+            linear_vel = max_speed
+
+        return CartesianVector(linear_vel, horizontal_vel)
+        
         
 
         

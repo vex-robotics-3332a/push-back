@@ -3,8 +3,8 @@ import math
 
 class DriveWrapper:
     def __init__(self,
-                left_motor_group: vex.MotorGroup,
-                right_motor_group: vex.MotorGroup,
+                left_motor_group: tuple,
+                right_motor_group: tuple,
                 wheel_diameter: float,
                 gear_ratio: float,
                 linear_axis_joystick: any,
@@ -29,41 +29,66 @@ class DriveWrapper:
         #(You're weird if you use tank drive /srs)
 
         #Internal (You probably don't have to change)
-        self.deadband_range = 0.5
+        self.deadband_range = 5
 
-        self.left_motor_group.set_stopping(self.brake_mode)
-        self.right_motor_group.set_stopping(self.brake_mode)
-        self.left_motor_group.set_velocity(100, vex.PERCENT)
-        self.right_motor_group.set_velocity(100, vex.PERCENT)
+        for motor in self.left_motor_group:
+            motor.set_stopping(self.brake_mode)
+        
+        for motor in self.right_motor_group:
+            motor.set_stopping(self.brake_mode)
+
+    def set_brake_mode(self, brake_mode):
+        self.brake_mode = brake_mode
+        for motor in self.left_motor_group:
+            motor.set_stopping(self.brake_mode)
+        
+        for motor in self.right_motor_group:
+            motor.set_stopping(self.brake_mode)
+
 
     def get_left_distance_traveled(self) -> float:
+        travel = self.left_motor_group[0].position(vex.DEGREES)
         wheel_circumference = self.wheel_diameter * math.pi
-        return (self.left_motor_group.position(vex.DEGREES)/360) * self.gear_ratio * wheel_circumference 
+        return (travel/360) * self.gear_ratio * wheel_circumference 
 
     def get_right_distance_traveled(self) -> float:
+        travel = self.right_motor_group[0].position(vex.DEGREES)
         wheel_circumference = self.wheel_diameter * math.pi
-        return (self.right_motor_group.position(vex.DEGREES)/360) * wheel_circumference
+        return (travel/360) * wheel_circumference
 
-    def stop(self) -> None:
-        self.left_motor_group.stop()
-        self.right_motor_group.stop()
+    def stop_left(self) -> None:
+        for motor in self.left_motor_group:
+            motor.stop()
+    
+    def stop_right(self) -> None:
+        for motor in self.right_motor_group:
+            motor.stop()
 
     def get_controller_axis_values(self) -> tuple[float, float]:
-        linear_vel = self.linear_axis.position()
-        angular_vel = self.angular_axis.position()
+        linear_vel = self.linear_axis.position() * (100/127)
+        angular_vel = self.angular_axis.position() * (100/127)
 
         return linear_vel, angular_vel
+    
+    def spin_left(self, power_percent) -> None:
+        for motor in self.left_motor_group:
+            motor.spin(vex.FORWARD, power_percent, vex.PERCENT)
+    
+    def spin_right(self, power_percent) -> None:
+        for motor in self.right_motor_group:
+            motor.spin(vex.FORWARD, power_percent, vex.PERCENT)
 
     def op_control(self) -> None:
         linear_vel, angular_vel = self.get_controller_axis_values()
-        
-        if abs(linear_vel) < self.deadband_range or abs(angular_vel) < self.deadband_range:
-            #In deadband range, stop drive
-            self.stop()
-            return
-        
         left_speed = linear_vel + angular_vel
         right_speed = linear_vel - angular_vel
 
-        self.left_motor_group.spin(vex.FORWARD, left_speed, vex.PERCENT)
-        self.right_motor_group.spin(vex.FORWARD, right_speed, vex.PERCENT)
+        if abs(left_speed) < self.deadband_range:
+            self.stop_left()
+        else:
+            self.spin_left(left_speed)
+
+        if abs(right_speed) < self.deadband_range:
+            self.stop_right()
+        else:
+            self.spin_right(right_speed)
