@@ -47,19 +47,16 @@ class Chassis:
         self.motion_control.reset_pid()
         current_speed = 0
         robot_pose = self.localization.pose
-        error = self.motion_control.get_local_error(robot_pose, desired_pose)
-        inital_pose = robot_pose
-        while abs(error.x) > 0.5: 
-            error = self.motion_control.get_local_error(inital_pose, desired_pose)
+        error = self.motion_control.get_signed_distance(robot_pose, desired_pose)
+        while abs(error) > 1.5: 
             robot_pose = self.localization.pose
+            error = self.motion_control.get_signed_distance(robot_pose, desired_pose)
             motion_vector = self.motion_control.get_queen_motion(speed, current_speed, robot_pose, desired_pose)
-            # print("Horizontal_error: " + str(self.motion_control.get_local_error(robot_pose, desired_pose).y))
             linear_speed = motion_vector.x
             horizontal_speed = motion_vector.y
             self.drive_wrapper.spin_left(linear_speed - horizontal_speed)
             self.drive_wrapper.spin_right(linear_speed + horizontal_speed)
-            vex.wait(10, vex.MSEC)
-        
+            vex.wait(10, vex.MSEC)    
         self.drive_wrapper.stop_left()
         self.drive_wrapper.stop_right()
         
