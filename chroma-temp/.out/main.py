@@ -4,6 +4,168 @@
 import math
 import vex
 
+class mod_e8b4e4b3_Pose:
+
+    def __init__(self, x=0, y=0, heading=0) -> None:
+        self.x = x
+        self.y = y
+        self.heading = heading
+
+    def set(self, x=None, y=None, heading=None) -> None:
+        self.x = x if x is not None else self.x
+        self.y = y if y is not None else self.y
+        self.heading = heading if heading != None else self.heading
+
+    def __add__(self, pose):
+        return mod_e8b4e4b3_Pose(self.x + pose.x, self.y + pose.y, self.heading + pose.heading)
+
+    def __repr__(self):
+        return 'X: ' + str(self.x) + ', Y: ' + str(self.y) + ', Heading: ' + str(self.heading)
+class mod_a9e955b9_Localization:
+
+    def __init__(self, odometry, imu):
+        self.odometry = odometry
+        self.imu = imu
+        self.pose = mod_e8b4e4b3_Pose(0, 0, 0)
+
+    def set_pose(self, pose):
+        self.pose.set(pose.x, pose.y, pose.heading)
+
+    def initialize(self, pose, reset_encoders=True):
+        self.set_pose(pose)
+        if reset_encoders:
+            self.odometry.reset_encoders()
+
+    def localization_task(self):
+        previous_theta = self.pose.heading
+        while True:
+            current_theta = self.imu.heading()
+            odom_gain = self.odometry.get_global_frame_gain_vector(previous_theta, current_theta)
+            self.pose = self.pose + mod_e8b4e4b3_Pose(odom_gain.x, odom_gain.y, 0)
+            previous_theta = current_theta
+            vex.wait(10, vex.MSEC)
+class mod_e8b4e4b3_CartesianVector:
+
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+    def __add__(self, other):
+        return mod_e8b4e4b3_CartesianVector(self.x + other.x, self.y + other.y)
+
+    def __sub__(self, other):
+        return mod_e8b4e4b3_CartesianVector(self.x - other.x, self.y - other.y)
+
+    def __mul__(self, other):
+        return mod_e8b4e4b3_CartesianVector(self.x * other.x, self.y * other.y)
+
+    def __truediv__(self, other):
+        return mod_e8b4e4b3_CartesianVector(self.x / other.x, self.y / other.y)
+
+    def __repr__(self):
+        return 'CartesianVector(x=' + str(self.x) + ', y=' + str(self.y) + ')'
+
+    def __str__(self):
+        return 'CartesianVector(x=' + str(round(self.x, 2)) + ', y=' + str(round(self.y, 2)) + ')'
+
+    def rotate(self, theta):
+        return mod_e8b4e4b3_CartesianVector(self.x * math.cos(math.radians(theta)) - self.y * math.sin(math.radians(theta)), self.x * math.sin(math.radians(theta)) + self.y * math.cos(math.radians(theta)))
+
+    def to_polar(self):
+        return mod_e8b4e4b3_PolarVector(math.sqrt(self.x ** 2 + self.y ** 2), math.degrees(math.atan2(self.y, self.x)))
+class mod_e8b4e4b3_PolarVector:
+
+    def __init__(self, magnitude, theta):
+        self.magnitude = magnitude
+        self.theta = theta
+
+    def __add__(self, other):
+        return mod_e8b4e4b3_PolarVector(self.magnitude + other.magnitude, self.theta + other.theta)
+
+    def __sub__(self, other):
+        return mod_e8b4e4b3_PolarVector(self.magnitude - other.magnitude, self.theta - other.theta)
+
+    def __mul__(self, other):
+        return mod_e8b4e4b3_PolarVector(self.magnitude * other.magnitude, self.theta + other.theta)
+
+    def __truediv__(self, other):
+        return mod_e8b4e4b3_PolarVector(self.magnitude / other.magnitude, self.theta - other.theta)
+
+    def __repr__(self):
+        return 'PolarVector(magnitude=' + str(self.magnitude) + ', theta=' + str(self.theta) + ')'
+
+    def __str__(self):
+        return 'PolarVector(magnitude=' + str(round(self.magnitude), 2) + ', theta=' + str(round(self.theta), 2) + ')'
+
+    def rotate(self, theta):
+        return mod_e8b4e4b3_PolarVector(self.magnitude, self.theta + theta)
+
+    def to_cartesian(self):
+        return mod_e8b4e4b3_CartesianVector(self.magnitude * math.cos(math.radians(self.theta)), self.magnitude * math.sin(math.radians(self.theta)))
+def mod_e8b4e4b3_convert_to_360(theta):
+    return theta % 360
+def mod_e8b4e4b3_angle_difference(theta_1, theta_2):
+    diff = theta_2 - theta_1
+    if diff > 180:
+        diff -= 360
+    elif diff < -180:
+        diff += 360
+    return diff
+class mod_7a132430_MotionControl:
+
+    def __init__(self, localization, linear_pid=None, horizontal_pid=None, angular_pid=None):
+        self.localization = localization
+        self.linear_pid = linear_pid
+        self.horizontal_pid = horizontal_pid
+        self.angular_pid = angular_pid
+
+    def _get_global_error_vec(self, starting_pose, desired_pose):
+        return mod_e8b4e4b3_CartesianVector(desired_pose.x - starting_pose.x, desired_pose.y - starting_pose.y)
+
+    def get_signed_distance(self, starting_pose, desired_pose):
+        distance = math.sqrt((desired_pose.x - starting_pose.x) ** 2 + (desired_pose.y - starting_pose.y) ** 2)
+        line_angle = math.degrees(math.atan2(desired_pose.y - starting_pose.y, desired_pose.x - starting_pose.x))
+        heading_error = mod_e8b4e4b3_angle_difference(starting_pose.heading, line_angle)
+        if abs(heading_error) > 90:
+            distance *= -1
+        return distance
+
+    def get_local_error(self, starting_pose, desired_pose):
+        global_error = self._get_global_error_vec(starting_pose, desired_pose)
+        return global_error.rotate(-starting_pose.heading)
+
+    def reset_pid(self):
+        self.linear_pid.reset()
+        self.horizontal_pid.reset()
+        self.angular_pid.reset()
+
+    def get_linear_motion_vector(self, max_speed, current_speed, current_pose, desired_pose):
+        errors = self.get_local_error(current_pose, desired_pose)
+        error_scaler = current_speed / max_speed
+        horizontal_change = self.horizontal_pid.get_change(errors.y, error_scaler)
+        linear_speed = self.linear_pid.get_change(errors.x)
+        if linear_speed > max_speed:
+            linear_speed = max_speed
+        return mod_e8b4e4b3_CartesianVector(linear_speed, horizontal_change)
+
+    def get_angular_power(self, max_speed, current_angle, desired_angle):
+        error = desired_angle - current_angle
+        angular_speed = self.angular_pid.get_change(error)
+        if angular_speed > max_speed:
+            angular_speed = max_speed
+        return angular_speed
+
+    def get_queen_motion(self, max_speed, current_pose, desired_pose):
+        linear_error = self.get_signed_distance(current_pose, desired_pose)
+        desired_heading = mod_e8b4e4b3_convert_to_360(math.degrees(math.atan2(desired_pose.y - current_pose.y, desired_pose.x - current_pose.x)))
+        delta_heading = mod_e8b4e4b3_angle_difference(desired_heading, current_pose.heading)
+        horizontal_error = math.tan(math.radians(delta_heading)) * linear_error
+        linear_vel = self.linear_pid.get_change(linear_error)
+        horizontal_vel = self.horizontal_pid.get_change(horizontal_error)
+        print('linear err: ' + str(linear_error))
+        if linear_vel > max_speed:
+            linear_vel = max_speed
+        return mod_e8b4e4b3_CartesianVector(linear_vel, horizontal_vel)
 class mod_569b034f_DriveWrapper:
 
     def __init__(self, left_motor_group: tuple, right_motor_group: tuple, wheel_diameter: float, gear_ratio: float, linear_axis_joystick: any, angular_axis_joystick: any, brake_mode: vex.BrakeType=vex.BrakeType.COAST) -> None:
@@ -72,165 +234,6 @@ class mod_569b034f_DriveWrapper:
             self.stop_right()
         else:
             self.spin_right(right_speed)
-def mod_e8b4e4b3_angle_difference(theta_1, theta_2):
-    diff = theta_2 - theta_1
-    if diff > 180:
-        diff -= 360
-    elif diff < -180:
-        diff += 360
-    return diff
-class mod_e8b4e4b3_PolarVector:
-
-    def __init__(self, magnitude, theta):
-        self.magnitude = magnitude
-        self.theta = theta
-
-    def __add__(self, other):
-        return mod_e8b4e4b3_PolarVector(self.magnitude + other.magnitude, self.theta + other.theta)
-
-    def __sub__(self, other):
-        return mod_e8b4e4b3_PolarVector(self.magnitude - other.magnitude, self.theta - other.theta)
-
-    def __mul__(self, other):
-        return mod_e8b4e4b3_PolarVector(self.magnitude * other.magnitude, self.theta + other.theta)
-
-    def __truediv__(self, other):
-        return mod_e8b4e4b3_PolarVector(self.magnitude / other.magnitude, self.theta - other.theta)
-
-    def __repr__(self):
-        return 'PolarVector(magnitude=' + str(self.magnitude) + ', theta=' + str(self.theta) + ')'
-
-    def __str__(self):
-        return 'PolarVector(magnitude=' + str(round(self.magnitude), 2) + ', theta=' + str(round(self.theta), 2) + ')'
-
-    def rotate(self, theta):
-        return mod_e8b4e4b3_PolarVector(self.magnitude, self.theta + theta)
-
-    def to_cartesian(self):
-        return mod_e8b4e4b3_CartesianVector(self.magnitude * math.cos(math.radians(self.theta)), self.magnitude * math.sin(math.radians(self.theta)))
-class mod_e8b4e4b3_CartesianVector:
-
-    def __init__(self, x, y):
-        self.x = x
-        self.y = y
-
-    def __add__(self, other):
-        return mod_e8b4e4b3_CartesianVector(self.x + other.x, self.y + other.y)
-
-    def __sub__(self, other):
-        return mod_e8b4e4b3_CartesianVector(self.x - other.x, self.y - other.y)
-
-    def __mul__(self, other):
-        return mod_e8b4e4b3_CartesianVector(self.x * other.x, self.y * other.y)
-
-    def __truediv__(self, other):
-        return mod_e8b4e4b3_CartesianVector(self.x / other.x, self.y / other.y)
-
-    def __repr__(self):
-        return 'CartesianVector(x=' + str(self.x) + ', y=' + str(self.y) + ')'
-
-    def __str__(self):
-        return 'CartesianVector(x=' + str(round(self.x, 2)) + ', y=' + str(round(self.y, 2)) + ')'
-
-    def rotate(self, theta):
-        return mod_e8b4e4b3_CartesianVector(self.x * math.cos(math.radians(theta)) - self.y * math.sin(math.radians(theta)), self.x * math.sin(math.radians(theta)) + self.y * math.cos(math.radians(theta)))
-
-    def to_polar(self):
-        return mod_e8b4e4b3_PolarVector(math.sqrt(self.x ** 2 + self.y ** 2), math.degrees(math.atan2(self.y, self.x)))
-def mod_e8b4e4b3_convert_to_360(theta):
-    return theta % 360
-class mod_7a132430_MotionControl:
-
-    def __init__(self, localization, linear_pid=None, horizontal_pid=None, angular_pid=None):
-        self.localization = localization
-        self.linear_pid = linear_pid
-        self.horizontal_pid = horizontal_pid
-        self.angular_pid = angular_pid
-
-    def _get_global_error_vec(self, starting_pose, desired_pose):
-        return mod_e8b4e4b3_CartesianVector(desired_pose.x - starting_pose.x, desired_pose.y - starting_pose.y)
-
-    def get_signed_distance(self, starting_pose, desired_pose):
-        distance = math.sqrt((desired_pose.x - starting_pose.x) ** 2 + (desired_pose.y - starting_pose.y) ** 2)
-        line_angle = math.degrees(math.atan2(desired_pose.y - starting_pose.y, desired_pose.x - starting_pose.x))
-        heading_error = mod_e8b4e4b3_angle_difference(starting_pose.heading, line_angle)
-        if abs(heading_error) > 90:
-            distance *= -1
-        return distance
-
-    def get_local_error(self, starting_pose, desired_pose):
-        global_error = self._get_global_error_vec(starting_pose, desired_pose)
-        return global_error.rotate(-starting_pose.heading)
-
-    def reset_pid(self):
-        self.linear_pid.reset()
-        self.horizontal_pid.reset()
-        self.angular_pid.reset()
-
-    def get_linear_motion_vector(self, max_speed, current_speed, current_pose, desired_pose):
-        errors = self.get_local_error(current_pose, desired_pose)
-        error_scaler = current_speed / max_speed
-        horizontal_change = self.horizontal_pid.get_change(errors.y, error_scaler)
-        linear_speed = self.linear_pid.get_change(errors.x)
-        if linear_speed > max_speed:
-            linear_speed = max_speed
-        return mod_e8b4e4b3_CartesianVector(linear_speed, horizontal_change)
-
-    def get_angular_power(self, max_speed, current_angle, desired_angle):
-        error = desired_angle - current_angle
-        angular_speed = self.angular_pid.get_change(error)
-        if angular_speed > max_speed:
-            angular_speed = max_speed
-        return angular_speed
-
-    def get_queen_motion(self, max_speed, current_speed, current_pose, desired_pose):
-        linear_error = self.get_signed_distance(current_pose, desired_pose)
-        desired_heading = mod_e8b4e4b3_convert_to_360(math.degrees(math.atan2(desired_pose.y - current_pose.y, desired_pose.x - current_pose.x)))
-        delta_heading = mod_e8b4e4b3_angle_difference(desired_heading, current_pose.heading)
-        horizontal_error = math.tan(math.radians(delta_heading)) * linear_error
-        linear_vel = self.linear_pid.get_change(linear_error)
-        horizontal_vel = self.horizontal_pid.get_change(horizontal_error)
-        if linear_vel > max_speed:
-            linear_vel = max_speed
-        print(str(linear_error))
-        return mod_e8b4e4b3_CartesianVector(linear_vel, horizontal_vel)
-class mod_e8b4e4b3_Pose:
-
-    def __init__(self, x: float, y: float, heading: float) -> None:
-        self.x = x
-        self.y = y
-        self.heading = heading
-
-    def set(self, x: float, y: float, heading: float) -> None:
-        self.x = x if x is not None else self.x
-        self.y = y if y is not None else self.y
-        self.heading = heading if heading != None else self.heading
-
-    def __repr__(self):
-        return 'X: ' + str(self.x) + ', Y: ' + str(self.y) + ', Heading: ' + str(self.heading)
-class mod_a9e955b9_Localization:
-
-    def __init__(self, odometry, imu):
-        self.odometry = odometry
-        self.imu = imu
-        self.pose = mod_e8b4e4b3_Pose(0, 0, 0)
-
-    def set_pose(self, pose):
-        self.pose.set(pose.x, pose.y, pose.heading)
-
-    def initialize(self, pose, reset_encoders=True):
-        self.set_pose(pose)
-        if reset_encoders:
-            self.odometry.reset_encoders()
-
-    def localization_task(self):
-        previous_theta = self.pose.heading
-        while True:
-            current_theta = self.imu.heading()
-            odom_gain = self.odometry.get_global_frame_gain_vector(previous_theta, current_theta)
-            self.pose.set(odom_gain.x, odom_gain.y, current_theta)
-            previous_theta = current_theta
-            vex.wait(10, vex.MSEC)
 class mod_70ce7b41_Chassis:
 
     def __init__(self, drive_wrapper: mod_569b034f_DriveWrapper, localization: mod_a9e955b9_Localization, motion_control: mod_7a132430_MotionControl) -> None:
@@ -238,6 +241,7 @@ class mod_70ce7b41_Chassis:
         self.localization = localization
         self.motion_control = motion_control
         self.localization_task_started = False
+        self.early_exit_range = 10
 
     def initialize(self, pose):
         self.localization.initialize(pose, True)
@@ -271,13 +275,13 @@ class mod_70ce7b41_Chassis:
 
     def queen_move_to_pose(self, desired_pose, speed):
         self.motion_control.reset_pid()
-        current_speed = 0
         robot_pose = self.localization.pose
         error = self.motion_control.get_signed_distance(robot_pose, desired_pose)
-        while abs(error) > 1.5:
+        inital_error_sign = error / abs(error)
+        while (error - self.early_exit_range) / abs(error - self.early_exit_range) == inital_error_sign:
             robot_pose = self.localization.pose
             error = self.motion_control.get_signed_distance(robot_pose, desired_pose)
-            motion_vector = self.motion_control.get_queen_motion(speed, current_speed, robot_pose, desired_pose)
+            motion_vector = self.motion_control.get_queen_motion(speed, robot_pose, desired_pose)
             linear_speed = motion_vector.x
             horizontal_speed = motion_vector.y
             self.drive_wrapper.spin_left(linear_speed - horizontal_speed)
@@ -309,6 +313,65 @@ def mod_e8b4e4b3_average_angle(theta_1, theta_2):
     return mod_e8b4e4b3_convert_to_360(result)
 def mod_e8b4e4b3_convert_to_180(theta):
     return theta % 180
+right_motor_a = vex.Motor(vex.Ports.PORT13, vex.GearSetting.RATIO_6_1, False)
+right_motor_c = vex.Motor(vex.Ports.PORT12, vex.GearSetting.RATIO_6_1, True)
+controller = vex.Controller()
+left_motor_a = vex.Motor(vex.Ports.PORT14, vex.GearSetting.RATIO_6_1, True)
+left_motor_c = vex.Motor(vex.Ports.PORT16, vex.GearSetting.RATIO_6_1, False)
+right_motor_b = vex.Motor(vex.Ports.PORT11, vex.GearSetting.RATIO_6_1, False)
+left_motor_b = vex.Motor(vex.Ports.PORT15, vex.GearSetting.RATIO_6_1, True)
+drivetrain = mod_569b034f_DriveWrapper(left_motor_group=(left_motor_a, left_motor_b, left_motor_c), right_motor_group=(right_motor_a, right_motor_b, right_motor_c), wheel_diameter=2.75, gear_ratio=36 / 48, linear_axis_joystick=controller.axis3, angular_axis_joystick=controller.axis1, brake_mode=vex.BrakeType.HOLD)
+class mod_4ea5acdc_TrackingWheel:
+
+    def __init__(self, encoder, wheel_diameter, offset):
+        self.encoder = encoder
+        self.wheel_diameter = wheel_diameter
+        self.previous_travel = 0
+        self.offset = offset
+
+    def _get_travel(self):
+        return self.encoder.position() / 360 * self.wheel_diameter * math.pi
+
+    def get_chord_length(self, start_theta, end_theta):
+        try:
+            delta_theta = mod_e8b4e4b3_angle_difference(start_theta, end_theta)
+            arc_radius = (self._get_travel() - self.previous_travel) / math.radians(delta_theta) - self.offset
+            chord_length = 2 * arc_radius * math.sin(math.radians(delta_theta) / 2)
+        except ZeroDivisionError:
+            chord_length = self._get_travel() - self.previous_travel
+        finally:
+            self.previous_travel = self._get_travel()
+            return chord_length
+
+    def reset(self):
+        self.previous_travel = 0
+        self.encoder.set_position(0)
+linear_tracking_wheel = mod_4ea5acdc_TrackingWheel(encoder=vex.Rotation(vex.Ports.PORT18), wheel_diameter=2, offset=0)
+class mod_4ea5acdc_Odometry:
+
+    def __init__(self, linear_tracker=None, horizontal_tracker=None):
+        self.linear_tracker = linear_tracker
+        self.horizontal_tracker = horizontal_tracker
+
+    def reset_encoders(self):
+        self.linear_tracker.reset()
+        self.horizontal_tracker.reset()
+
+    def _get_local_frame_vectors(self, start_theta, end_theta):
+        linear_vector_magnitude = self.linear_tracker.get_chord_length(start_theta, end_theta)
+        horizontal_vector_magnitude = self.horizontal_tracker.get_chord_length(start_theta, end_theta)
+        local_frame_angle = mod_e8b4e4b3_average_angle(start_theta, end_theta)
+        return (mod_e8b4e4b3_PolarVector(linear_vector_magnitude, local_frame_angle), mod_e8b4e4b3_PolarVector(horizontal_vector_magnitude, local_frame_angle + 90))
+
+    def get_global_frame_gain_vector(self, start_theta, end_theta):
+        local_frame_vectors = self._get_local_frame_vectors(start_theta, end_theta)
+        linear_vector = local_frame_vectors[0].to_cartesian()
+        horizontal_vector = local_frame_vectors[1].to_cartesian()
+        return linear_vector + horizontal_vector
+horizontal_tracking_wheel = mod_4ea5acdc_TrackingWheel(encoder=vex.Rotation(vex.Ports.PORT17), wheel_diameter=2, offset=0)
+odometry = mod_4ea5acdc_Odometry(linear_tracker=linear_tracking_wheel, horizontal_tracker=horizontal_tracking_wheel)
+imu = mod_405c1b68_Imu(vex.Inertial(vex.Ports.PORT2))
+localization = mod_a9e955b9_Localization(odometry=odometry, imu=imu)
 class mod_7a132430_PID:
 
     def __init__(self, Kp, Ki, Kd, slew=float('inf')):
@@ -341,65 +404,10 @@ class mod_7a132430_PID:
         self.previous_integral = integral
         self.previous_error = error
         return output_power
-horizontal_pid = mod_7a132430_PID(2, 0, 0)
-linear_pid = mod_7a132430_PID(3, 0, 0.3, 20)
 angular_pid = mod_7a132430_PID(2, 0, 10)
-class mod_4ea5acdc_TrackingWheel:
-
-    def __init__(self, encoder, wheel_diameter, offset):
-        self.encoder = encoder
-        self.wheel_diameter = wheel_diameter
-        self.offset = offset
-
-    def _get_travel(self):
-        return self.encoder.position() / 360 * self.wheel_diameter * math.pi
-
-    def get_chord_length(self, start_theta, end_theta):
-        try:
-            delta_theta = mod_e8b4e4b3_angle_difference(start_theta, end_theta)
-            arc_radius = self._get_travel() / math.radians(delta_theta) - self.offset
-            chord_length = 2 * arc_radius * math.sin(math.radians(delta_theta) / 2)
-        except ZeroDivisionError:
-            chord_length = self._get_travel()
-        return chord_length
-
-    def reset(self):
-        self.encoder.set_position(0)
-linear_tracking_wheel = mod_4ea5acdc_TrackingWheel(encoder=vex.Rotation(vex.Ports.PORT18), wheel_diameter=2, offset=0)
-horizontal_tracking_wheel = mod_4ea5acdc_TrackingWheel(encoder=vex.Rotation(vex.Ports.PORT17), wheel_diameter=2, offset=0)
-class mod_4ea5acdc_Odometry:
-
-    def __init__(self, linear_tracker=None, horizontal_tracker=None):
-        self.linear_tracker = linear_tracker
-        self.horizontal_tracker = horizontal_tracker
-
-    def reset_encoders(self):
-        self.linear_tracker.reset()
-        self.horizontal_tracker.reset()
-
-    def _get_local_frame_vectors(self, start_theta, end_theta):
-        linear_vector_magnitude = self.linear_tracker.get_chord_length(start_theta, end_theta)
-        horizontal_vector_magnitude = self.horizontal_tracker.get_chord_length(start_theta, end_theta)
-        local_frame_angle = mod_e8b4e4b3_average_angle(start_theta, end_theta)
-        return (mod_e8b4e4b3_PolarVector(linear_vector_magnitude, local_frame_angle), mod_e8b4e4b3_PolarVector(horizontal_vector_magnitude, local_frame_angle + 90))
-
-    def get_global_frame_gain_vector(self, start_theta, end_theta):
-        local_frame_vectors = self._get_local_frame_vectors(start_theta, end_theta)
-        linear_vector = local_frame_vectors[0].to_cartesian()
-        horizontal_vector = local_frame_vectors[1].to_cartesian()
-        return linear_vector + horizontal_vector
-odometry = mod_4ea5acdc_Odometry(linear_tracker=linear_tracking_wheel, horizontal_tracker=horizontal_tracking_wheel)
-imu = mod_405c1b68_Imu(vex.Inertial(vex.Ports.PORT2))
-localization = mod_a9e955b9_Localization(odometry=odometry, imu=imu)
+horizontal_pid = mod_7a132430_PID(2, 0, 0)
+linear_pid = mod_7a132430_PID(5, 0, 3, 20)
 motion_control = mod_7a132430_MotionControl(localization=localization, linear_pid=linear_pid, horizontal_pid=horizontal_pid, angular_pid=angular_pid)
-right_motor_a = vex.Motor(vex.Ports.PORT13, vex.GearSetting.RATIO_6_1, False)
-right_motor_b = vex.Motor(vex.Ports.PORT11, vex.GearSetting.RATIO_6_1, False)
-controller = vex.Controller()
-left_motor_a = vex.Motor(vex.Ports.PORT14, vex.GearSetting.RATIO_6_1, True)
-left_motor_b = vex.Motor(vex.Ports.PORT15, vex.GearSetting.RATIO_6_1, True)
-left_motor_c = vex.Motor(vex.Ports.PORT16, vex.GearSetting.RATIO_6_1, False)
-right_motor_c = vex.Motor(vex.Ports.PORT12, vex.GearSetting.RATIO_6_1, True)
-drivetrain = mod_569b034f_DriveWrapper(left_motor_group=(left_motor_a, left_motor_b, left_motor_c), right_motor_group=(right_motor_a, right_motor_b, right_motor_c), wheel_diameter=2.75, gear_ratio=36 / 48, linear_axis_joystick=controller.axis3, angular_axis_joystick=controller.axis1, brake_mode=vex.BrakeType.HOLD)
 chassis = mod_70ce7b41_Chassis(drive_wrapper=drivetrain, localization=localization, motion_control=motion_control)
 chassis.initialize(mod_e8b4e4b3_Pose(0, 0, 0))
 brain = vex.Brain()
@@ -410,17 +418,13 @@ controller.buttonB.pressed(autonomous)
 def localization_log():
     while True:
         print(chassis.localization.pose)
-        vex.wait(500, vex.MSEC)
+        vex.wait(100, vex.MSEC)
 localization_thread = vex.Thread(chassis.localization.localization_task)
-def log_queen_err():
+def log_distance_to_pt():
     while True:
-        current_pose = chassis.localization.pose
-        desired_pose = mod_e8b4e4b3_Pose(24, 0, 0)
-        angle_to_pose = math.degrees(math.atan2(desired_pose.y - current_pose.y, desired_pose.x - current_pose.x))
-        current_angle = current_pose.heading
-        delta = mod_e8b4e4b3_angle_difference(current_angle, angle_to_pose)
-        horz_err = math.tan()
-        print('delta: ' + str(delta))
+        pose = chassis.localization.pose
+        distance = chassis.motion_control.get_signed_distance(pose, mod_e8b4e4b3_Pose(48, 0, 0))
+        print('Distance: ' + str(distance))
         vex.wait(100, vex.MSEC)
 def log_robot_local_error():
     while True:

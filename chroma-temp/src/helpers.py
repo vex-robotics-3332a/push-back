@@ -59,15 +59,18 @@ class PolarVector:
         return CartesianVector(self.magnitude * math.cos(math.radians(self.theta)), self.magnitude * math.sin(math.radians(self.theta)))
 
 class Pose:
-    def __init__(self, x: float, y: float , heading: float) -> None:
+    def __init__(self, x=0, y=0 , heading=0) -> None:
         self.x = x
         self.y = y
         self.heading = heading
     
-    def set(self, x: float, y: float , heading: float) -> None:
+    def set(self, x=None, y=None , heading=None) -> None:
         self.x = x if x is not None else self.x
         self.y = y if y is not None else self.y
         self.heading = heading if heading != None else self.heading
+    
+    def __add__(self, pose):
+        return Pose(self.x + pose.x, self.y + pose.y, self.heading + pose.heading)
     
     def __repr__(self):
         return "X: " + str(self.x) + ", Y: " + str(self.y) + ", Heading: " + str(self.heading)

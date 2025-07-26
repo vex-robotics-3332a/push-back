@@ -25,7 +25,7 @@ class Localization:
         while True:
             current_theta = self.imu.heading()
             odom_gain = self.odometry.get_global_frame_gain_vector(previous_theta, current_theta)
-            self.pose.set(odom_gain.x, odom_gain.y, current_theta)
+            self.pose = self.pose + Pose(odom_gain.x, odom_gain.y, 0)
             previous_theta = current_theta
 
             vex.wait(10, vex.MSEC)

@@ -9,6 +9,7 @@ class Chassis:
         self.localization = localization
         self.motion_control = motion_control
         self.localization_task_started = False
+        self.early_exit_range = 11
 
     def initialize(self, pose):
         self.localization.initialize(pose, True)
@@ -45,13 +46,13 @@ class Chassis:
     
     def queen_move_to_pose(self, desired_pose, speed):
         self.motion_control.reset_pid()
-        current_speed = 0
         robot_pose = self.localization.pose
         error = self.motion_control.get_signed_distance(robot_pose, desired_pose)
-        while abs(error) > 1.5: 
+        inital_error_sign = error/abs(error)
+        while (error - self.early_exit_range) / abs(error - self.early_exit_range) == inital_error_sign: 
             robot_pose = self.localization.pose
             error = self.motion_control.get_signed_distance(robot_pose, desired_pose)
-            motion_vector = self.motion_control.get_queen_motion(speed, current_speed, robot_pose, desired_pose)
+            motion_vector = self.motion_control.get_queen_motion(speed, robot_pose, desired_pose)
             linear_speed = motion_vector.x
             horizontal_speed = motion_vector.y
             self.drive_wrapper.spin_left(linear_speed - horizontal_speed)

@@ -63,7 +63,7 @@ odometry = Odometry(
 localization = Localization(odometry=odometry, imu=imu)
 
 #motion control
-linear_pid = PID(3, 0, 0.3, 20)
+linear_pid = PID(5, 0, 5, 20)
 horizontal_pid = PID(2, 0, 0)
 angular_pid = PID(2, 0, 10)
 
@@ -85,7 +85,7 @@ chassis.initialize(Pose(0, 0, 0))
 def localization_log():
     while True:
         print(chassis.localization.pose)
-        vex.wait(500, vex.MSEC)
+        vex.wait(100, vex.MSEC)
 
 def op_control():
     while True:
@@ -99,24 +99,21 @@ def log_robot_local_error():
         print("Robot pose: " + str(pose))
         print("Lin: " + str(local_err.x) + ", Horz: " + str(local_err.y))
         vex.wait(500, vex.MSEC)
-
-def log_queen_err():
-    while True:
-        current_pose = chassis.localization.pose
-        desired_pose = Pose(24, 0, 0)
-        angle_to_pose = math.degrees(math.atan2(desired_pose.y - current_pose.y, desired_pose.x - current_pose.x))
-        current_angle = current_pose.heading
-        delta = angle_difference(current_angle, angle_to_pose)
-        horz_err = math.tan()
-        print("delta: " + str(delta))
-        vex.wait(100, vex.MSEC)
  
+def log_distance_to_pt():
+    while True:
+        pose = chassis.localization.pose
+        distance = chassis.motion_control.get_signed_distance(pose, Pose(48, 0, 0))
+        print("Distance: " + str(distance))
+        vex.wait(100, vex.MSEC)
+
 def autonomous():
     chassis.queen_move_to_pose(Pose(48, 0, 0), 100)
 
 
 brain.screen.print("Hello V5, localization starting...")
 localization_thread = vex.Thread(chassis.localization.localization_task)
+# localization_logger = vex.Thread(localization_log)
 # err_logging = vex.Thread(log_distance_to_pt)
 
 

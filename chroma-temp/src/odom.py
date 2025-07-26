@@ -5,6 +5,7 @@ class TrackingWheel:
     def __init__(self, encoder, wheel_diameter, offset):
         self.encoder = encoder
         self.wheel_diameter = wheel_diameter
+        self.previous_travel = 0
         self.offset = offset
 
     def _get_travel(self):
@@ -13,13 +14,16 @@ class TrackingWheel:
     def get_chord_length(self, start_theta, end_theta):
         try:
             delta_theta = angle_difference(start_theta, end_theta)
-            arc_radius = self._get_travel()/math.radians(delta_theta) - self.offset #accounts for wheel offset
+            arc_radius = (self._get_travel() - self.previous_travel)/math.radians(delta_theta) - self.offset #accounts for wheel offset
             chord_length = 2 * arc_radius * math.sin(math.radians(delta_theta) / 2)
         except ZeroDivisionError:
-            chord_length = self._get_travel()
-        return chord_length
+            chord_length = self._get_travel() - self.previous_travel
+        finally:
+            self.previous_travel = self._get_travel()
+            return chord_length
     
     def reset(self):
+        self.previous_travel = 0
         self.encoder.set_position(0)
     
 class Odometry:
