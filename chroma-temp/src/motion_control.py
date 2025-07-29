@@ -93,7 +93,7 @@ class MotionControl:
         linear_error = self.get_signed_distance(current_pose, desired_pose)
         desired_heading = convert_to_360(math.degrees(math.atan2(desired_pose.y - current_pose.y, desired_pose.x - current_pose.x)))
         delta_heading = angle_difference(desired_heading, current_pose.heading)
-        horizontal_error = math.tan(math.radians(delta_heading)) * linear_error
+        horizontal_error = math.tan(math.radians(delta_heading)) * linear_error * -1
         linear_vel = self.linear_pid.get_change(linear_error)
         horizontal_vel = self.horizontal_pid.get_change(horizontal_error)
         print("linear err: " + str(linear_error))

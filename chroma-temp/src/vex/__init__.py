@@ -5685,6 +5685,12 @@ class Distance:
     def __init__(self, port):
         self._index = port
         self.distance = 0
+    
+    def set_distance(self, distance):
+        """
+        Stub function to set distance for testing
+        """
+        self.distance = distance
 
     def installed(self):
         """### Check for device connection

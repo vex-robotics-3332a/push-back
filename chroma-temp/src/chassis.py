@@ -9,7 +9,7 @@ class Chassis:
         self.localization = localization
         self.motion_control = motion_control
         self.localization_task_started = False
-        self.early_exit_range = 11
+        self.early_exit_range = 1
 
     def initialize(self, pose):
         self.localization.initialize(pose, True)

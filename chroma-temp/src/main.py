@@ -63,7 +63,7 @@ odometry = Odometry(
 localization = Localization(odometry=odometry, imu=imu)
 
 #motion control
-linear_pid = PID(5, 0, 5, 20)
+linear_pid = PID(5, 0.001, 10, 20)
 horizontal_pid = PID(2, 0, 0)
 angular_pid = PID(2, 0, 10)
 
@@ -114,6 +114,7 @@ def autonomous():
 brain.screen.print("Hello V5, localization starting...")
 localization_thread = vex.Thread(chassis.localization.localization_task)
 # localization_logger = vex.Thread(localization_log)
+# opcontrol_thread = vex.Thread(op_control)
 # err_logging = vex.Thread(log_distance_to_pt)
 
 
