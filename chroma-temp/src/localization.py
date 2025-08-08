@@ -1,15 +1,16 @@
 from odom import Odometry, TrackingWheel
 from hal.imu import Imu
 from helpers import Pose
+from mcl import MCL
 import vex
 
 
 class Localization:
-    def __init__(self, odometry, imu):
+    def __init__(self, odometry, imu, lidar):
         self.odometry = odometry
         self.imu = imu
         self.pose = Pose(0, 0, 0)
-
+        self.lidar = lidar
         #include lidar at some point
     
     def set_pose(self, pose):

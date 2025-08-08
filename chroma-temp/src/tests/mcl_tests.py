@@ -1,4 +1,4 @@
-from mcl import Lidar, Particle
+from mcl import DistanceSensor, Particle
 from helpers import Pose
 import vex
 
@@ -11,7 +11,7 @@ export PYTHONPATH=~/code/vex/push-back/chroma-temp/src
 def create_lidar_stub(distance, x_off, y_off, angle_offset):
     distance_sensor = vex.Distance(vex.Ports.PORT1)
     distance_sensor.set_distance(distance)
-    lidar = Lidar(
+    lidar = DistanceSensor(
         sensor=distance_sensor, 
         x_off=x_off,
         y_off=y_off,

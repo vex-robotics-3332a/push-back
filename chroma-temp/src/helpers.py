@@ -50,7 +50,7 @@ class PolarVector:
         return "PolarVector(magnitude=" + str(self.magnitude) + ", theta=" + str(self.theta) + ")"
     
     def __str__(self):
-        return "PolarVector(magnitude=" + str(round(self.magnitude), 2) + ", theta=" + str(round(self.theta), 2) + ")"
+        return "PolarVector(magnitude=" + str(round(self.magnitude, 2)) + ", theta=" + str(round(self.theta, 2)) + ")"
     
     def rotate(self, theta):
         return PolarVector(self.magnitude, self.theta + theta)
@@ -71,6 +71,9 @@ class Pose:
     
     def __add__(self, pose):
         return Pose(self.x + pose.x, self.y + pose.y, self.heading + pose.heading)
+    
+    def __sub__(self, pose):
+        return Pose(self.x - pose.x, self.y - pose.y, self.heading - pose.heading)
     
     def __repr__(self):
         return "X: " + str(self.x) + ", Y: " + str(self.y) + ", Heading: " + str(self.heading)
