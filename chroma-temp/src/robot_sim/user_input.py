@@ -37,3 +37,12 @@ def move_true_pose(events, scale, true_pose):
     true_pose.x += movement_vector.magnitude * MOVEMENT_SPEED * math.cos(math.radians(movement_vector.theta))
     true_pose.y += movement_vector.magnitude * MOVEMENT_SPEED * math.sin(math.radians(movement_vector.theta))
     return true_pose
+
+def move_true_pose_heading(events, scale, true_pose):
+    for event in events:
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_LEFT:
+                true_pose.heading += 10
+            elif event.key == pygame.K_RIGHT:
+                true_pose.heading -= 10
+    return true_pose

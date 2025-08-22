@@ -49,9 +49,20 @@ class MotionControl:
         self.linear_pid = linear_pid
         self.horizontal_pid = horizontal_pid
         self.angular_pid = angular_pid
+        
+        self.MAX_MV = 12700
+    
+    def desaturate(left_power, right_power):
+        if left_power > 12700:
+            left_power * 12700/left_power
+            right_power * 12700/left_power
+        elif right_power > 12700:
+            left_power * 12700/right_power
+            right_power * 12700/right_power
+        
+        return left_power, right_power
 
-    def _get_global_error_vec(self, starting_pose, desired_pose):
-        return CartesianVector(desired_pose.x - starting_pose.x, desired_pose.y - starting_pose.y)
+
     
     def get_signed_distance(self, starting_pose, desired_pose):
         distance = math.sqrt((desired_pose.x - starting_pose.x)**2 + (desired_pose.y - starting_pose.y)**2)
@@ -63,23 +74,10 @@ class MotionControl:
         
         return distance
     
-    def get_local_error(self, starting_pose, desired_pose):
-        global_error = self._get_global_error_vec(starting_pose, desired_pose)
-        return global_error.rotate(-starting_pose.heading)
-
     def reset_pid(self):
         self.linear_pid.reset()
         self.horizontal_pid.reset()
         self.angular_pid.reset()
-    
-    def get_linear_motion_vector(self, max_speed, current_speed, current_pose, desired_pose):
-        errors = self.get_local_error(current_pose, desired_pose)
-        error_scaler = current_speed/max_speed
-        horizontal_change = self.horizontal_pid.get_change(errors.y, error_scaler)
-        linear_speed = self.linear_pid.get_change(errors.x)
-        if linear_speed > max_speed:
-            linear_speed = max_speed
-        return CartesianVector(linear_speed, horizontal_change)
     
     def get_angular_power(self, max_speed, current_angle, desired_angle):
         error = desired_angle - current_angle
@@ -89,14 +87,13 @@ class MotionControl:
 
         return angular_speed
     
-    def get_queen_motion(self, max_speed, current_pose, desired_pose):
+    def get_linear_motion(self, max_speed, current_pose, desired_pose):
         linear_error = self.get_signed_distance(current_pose, desired_pose)
         desired_heading = convert_to_360(math.degrees(math.atan2(desired_pose.y - current_pose.y, desired_pose.x - current_pose.x)))
         delta_heading = angle_difference(desired_heading, current_pose.heading)
         horizontal_error = math.tan(math.radians(delta_heading)) * linear_error * -1
         linear_vel = self.linear_pid.get_change(linear_error)
         horizontal_vel = self.horizontal_pid.get_change(horizontal_error)
-        print("linear err: " + str(linear_error))
         if linear_vel > max_speed:
             linear_vel = max_speed
 

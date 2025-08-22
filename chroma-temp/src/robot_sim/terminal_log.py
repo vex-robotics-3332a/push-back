@@ -14,7 +14,7 @@ def calculate_weight_diversity(particles):
         total_deviation += abs(weight - average)
     return total_deviation / len(particle_weights)
 
-def log_info(average_pose, true_pose, delta_pose, weight_diversity):
+def log_info(average_pose, true_pose, delta_pose, weight_diversity, time_taken):
     clear_terminal()
     print("True pose: ")
     print("X:       ", true_pose.x)
@@ -32,3 +32,4 @@ def log_info(average_pose, true_pose, delta_pose, weight_diversity):
     print("Heading: ", delta_pose.heading)
     print("--------------------------------")
     print("Mean avg deviation: ", weight_diversity)
+    print("Time taken: ", time_taken)

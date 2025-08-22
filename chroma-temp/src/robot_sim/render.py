@@ -19,11 +19,26 @@ class Render:
         self.scaled_height = Field.HEIGHT.value * self.scale
         self.screen = pygame.display.set_mode((self.scaled_width, self.scaled_height))
         self.clock = pygame.time.Clock()
+        
     
     def convert_to_pygame_pose(self, pose):
         #Convert pose to bottom left origin
         return Pose(pose.x * self.scale, (Field.HEIGHT.value - pose.y) * self.scale, -math.radians(pose.heading))
     
+    def render_distance_ray(self, sensor_pose, distance, color):
+        sensor_heading_radians = math.radians(sensor_pose.heading)
+        sin = math.sin(sensor_heading_radians)
+        cos = math.cos(sensor_heading_radians)
+        expected_hit = Pose(cos * distance + sensor_pose.x, sin * distance + sensor_pose.y, 0)
+
+        converted_sensor_pose = self.convert_to_pygame_pose(sensor_pose)
+        converted_expected_hit = self.convert_to_pygame_pose(expected_hit)
+        pygame.draw.line(self.screen,
+                         color,
+                         (converted_sensor_pose.x, converted_sensor_pose.y),
+                         (converted_expected_hit.x, converted_expected_hit.y),
+                         1)
+
     def draw_heading_indicator(self, pose, color):
         converted_pose = self.convert_to_pygame_pose(pose)
         pygame.draw.line(self.screen, 

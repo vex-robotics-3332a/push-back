@@ -71,7 +71,7 @@ class MockDistance:
     def create_distance_sensor(self):
         #Create DistanceSensor instance for MCL
         #Returns a DistanceSensor that uses our vex.Distance sensor
-        return DistanceSensor(self.stub_sensor_instance, self.offset.x, self.offset.y, self.offset.heading)
+        return DistanceSensor(self.stub_sensor_instance, self.offset)
 
     
     
@@ -107,7 +107,7 @@ class MockLocalization:
             sensor.update()
         
         # Update sensor pose offsets based on current average pose
-        self.lidar.update_sensors(self.mcl.average_pose)
+        self.lidar.update_sensor_offsets(self.mcl.average_pose)
         
         # Calculate pose change since last loop based on TRUE robot movement
         delta_pose = self.true_pose - self.previous_pose

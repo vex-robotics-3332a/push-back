@@ -7,54 +7,52 @@ import random
 GAUSSIAN_FACTOR = 1
 GAUSSIAN_STDEV = 5  # Increased to make weights less harsh
 XY_NOISE = 1
-PARTICLE_AMOUNT = 500
+PARTICLE_AMOUNT = 300
 MAX_ERROR = 3
 
 def gaussian(x):
     return GAUSSIAN_FACTOR * math.exp(-0.5 * (x / GAUSSIAN_STDEV) ** 2) / (GAUSSIAN_STDEV * math.sqrt(2 * math.pi))
 
 class DistanceSensor:
-    def __init__(self, sensor, x_off, y_off, angle_offset):
-        self.x_off = x_off
-        self.y_off = y_off
-        self.angle_offset = angle_offset
-
-        self.global_x_off = x_off
-        self.global_y_off = y_off
+    def __init__(self, sensor, pose_offset):
+        self.pose_offset = pose_offset
+        self.global_pose_offset = pose_offset
         self.sensor = sensor
         self.distance = 0
 
     def update(self):
         self.distance = self.sensor.object_distance() 
     
-    def update_pose_offset(self, robot_pose):
-        robot_heading = robot_pose.heading
+    def update_pose_offset(self, particle_heading):
+        sensor_vector = CartesianVector(self.pose_offset.x, self.pose_offset.y)
+        sensor_vector = sensor_vector.rotate(particle_heading)
 
-        sensor_vector = CartesianVector(self.x_off, self.y_off)
-        sensor_vector = sensor_vector.rotate(robot_heading)
-
-        self.global_x_off = sensor_vector.x
-        self.global_y_off = sensor_vector.y 
-
-    def get_expected_point(self, robot_pose):
-        global_heading = robot_pose.heading + self.angle_offset
-        x_component = self.distance * math.sin(math.radians(global_heading))
-        y_component = self.distance * math.cos(math.radians(global_heading))
-        return Pose(x_component, y_component, global_heading)
+        # Offset of sensor in the global frame
+        # Since theta isn't varied, we can just add the offset to each particle
+        # instead of running the same calculation for each particle
+        self.global_pose_offset = Pose(
+            sensor_vector.x, 
+            sensor_vector.y, 
+            self.pose_offset.heading
+        )
     
 class Lidar:
     def __init__(self, distance_sensors: list[DistanceSensor]) -> None:
         self.distance_sensors = distance_sensors
     
-    def update_sensors(self, robot_pose):
+    def update_sensor_offsets(self, robot_pose):
         for sensor in self.distance_sensors:
-            sensor.update_pose_offset(robot_pose)
+            sensor.update_pose_offset(robot_pose.heading)
     
-    def get_expected_beam_poses(self, robot_pose):
-        expected_beam_poses = []
-        for sensor in self.distance_sensors:
-            expected_beam_poses.append(sensor.get_expected_point(robot_pose))
-        return expected_beam_poses
+    def get_distances(self):
+        return [sensor.distance for sensor in self.distance_sensors]
+    
+    def get_sensor_poses(self, particle_pose):
+        return [sensor.global_pose_offset + particle_pose for sensor in self.distance_sensors]
+
+    def get_sensor_pose_offsets(self, particle_pose):
+        return [sensor.global_pose_offset for sensor in self.distance_sensors]
+    
         
 
 class Particle:
@@ -63,41 +61,19 @@ class Particle:
         self.pose = pose
         self.weight = 1/PARTICLE_AMOUNT
     
-    def get_distance_error(self, expected_beam_pose):
-        actual_distance = math.sqrt(expected_beam_pose.x**2 + expected_beam_pose.y**2)
-        sensor_heading = expected_beam_pose.heading
-        
-        # Predict distance to wall from this particle's position in the sensor direction
-        particle_x, particle_y = self.pose.x, self.pose.y
-        heading_rad = math.radians(sensor_heading)
-        
-        distances = []
-        
-        # Distance to boundaries in sensor direction
-        if math.cos(heading_rad) > 0:  # Pointing towards positive x
-            dist_to_right = (Field.WIDTH.value - particle_x) / math.cos(heading_rad)
-            if dist_to_right > 0:
-                distances.append(dist_to_right)
-        
-        if math.cos(heading_rad) < 0:  # Pointing towards negative x
-            dist_to_left = -particle_x / math.cos(heading_rad)
-            if dist_to_left > 0:
-                distances.append(dist_to_left)
-        
-        if math.sin(heading_rad) > 0:  # Pointing towards positive y
-            dist_to_top = (Field.HEIGHT.value - particle_y) / math.sin(heading_rad)
-            if dist_to_top > 0:
-                distances.append(dist_to_top)
-        
-        if math.sin(heading_rad) < 0:  # Pointing towards negative y
-            dist_to_bottom = -particle_y / math.sin(heading_rad)
-            if dist_to_bottom > 0:
-                distances.append(dist_to_bottom)
-        
-        predicted_distance = min(distances) if distances else float('inf')
-        
-        # Return the absolute difference between predicted and actual sensor readings
-        return abs(predicted_distance - actual_distance)
+    def get_distance_error(self, sin, cos, sensor_pose_offset, distance):
+        x, y = sensor_pose_offset.x + self.pose.x, sensor_pose_offset.y + self.pose.y
+
+        try:
+            x_dist = abs((Field.WIDTH.value - x)/cos if cos > 0 else x/cos)
+        except ZeroDivisionError:
+            x_dist = Field.WIDTH.value - x
+        try:
+            y_dist = abs((Field.HEIGHT.value - y)/sin if sin > 0 else y/sin)
+        except ZeroDivisionError:
+            y_dist = Field.HEIGHT.value - y
+
+        return abs(min(x_dist, y_dist) - distance)
         
     def update_delta_noise(self, pose_gain):
         updated_pose = Pose(
@@ -106,11 +82,11 @@ class Particle:
             pose_gain.heading)
         self.pose += updated_pose
     
-    def update_weight(self, expected_beam_poses):
+    def update_weight(self, sensor_pose_info):
         # Reset weight to base value before updating
         self.weight = 1.0
-        for beam_pose in expected_beam_poses:
-            self.weight *= gaussian(self.get_distance_error(beam_pose)) 
+        for sin, cos, sensor_pose_offset, distance in sensor_pose_info:
+            self.weight *= gaussian(self.get_distance_error(sin, cos, sensor_pose_offset, distance)) 
     
     def copy(self):
         # Create a deep copy with a new pose object
@@ -127,15 +103,23 @@ class MCL:
             noisy_x = starting_pose.x + XY_NOISE * 10 * (random.random() - 0.5)  # Larger initial spread
             noisy_y = starting_pose.y + XY_NOISE * 10 * (random.random() - 0.5)
             self.particles.append(Particle(Pose(noisy_x, noisy_y, starting_pose.heading)))
-        self.average_pose = Pose(starting_pose.x, starting_pose.y, starting_pose.heading)  # Create a copy
+        self.average_pose = Pose(starting_pose.x, starting_pose.y, starting_pose.heading)
         self.lidar = lidar
     
     def update_particles(self, pose_gain):
-        expected_beam_poses = self.lidar.get_expected_beam_poses(self.average_pose)
-        
+        distances = self.lidar.get_distances()
+        sensor_pose_offsets = self.lidar.get_sensor_pose_offsets(self.average_pose)
+        sensor_pose_info = []
+        for sensor_pose_offset, distance in zip(sensor_pose_offsets, distances):
+            #since ALL particles share the same heading, we precalculate all the trigonometry
+            sin = math.sin(math.radians(sensor_pose_offset.heading + self.average_pose.heading))
+            cos = math.cos(math.radians(sensor_pose_offset.heading + self.average_pose.heading))
+            sensor_pose_info.append((sin, cos, sensor_pose_offset, distance))
+
         for particle in self.particles:
             particle.update_delta_noise(pose_gain)
-            particle.update_weight(expected_beam_poses)
+            # Calculate sensor poses for this specific particle
+            particle.update_weight(sensor_pose_info)
 
     def _get_cumu_weight_list(self, weights):
         cumu_weight_list = []
@@ -173,6 +157,6 @@ class MCL:
         self.particles = new_particles     
         x_average /= PARTICLE_AMOUNT
         y_average /= PARTICLE_AMOUNT
-        self.average_pose = Pose(x_average, y_average, self.average_pose.heading)
+        self.average_pose = Pose(x_average, y_average, self.particles[0].pose.heading)
         
         

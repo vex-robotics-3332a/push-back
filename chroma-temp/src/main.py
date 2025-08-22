@@ -108,7 +108,7 @@ def log_distance_to_pt():
         vex.wait(100, vex.MSEC)
 
 def autonomous():
-    chassis.queen_move_to_pose(Pose(48, 0, 0), 100)
+    chassis.move_to_pose(Pose(48, 0, 0), 100)
 
 
 brain.screen.print("Hello V5, localization starting...")
