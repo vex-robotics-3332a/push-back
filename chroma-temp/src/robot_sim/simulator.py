@@ -14,7 +14,7 @@ export PYTHONPATH=~/code/vex/push-back/chroma-temp/src
 '''
 
 render = Render()
-sensors = [MockDistance(Pose(5, 2, 0)), MockDistance(Pose(10, 3, 90)), MockDistance(Pose(1, 2, 180)), MockDistance(Pose(4, 1, 270))]
+sensors = [MockDistance(Pose(0, 0, 0)), MockDistance(Pose(0, 0, 90)), MockDistance(Pose(0, 0, 180)), MockDistance(Pose(0, 0, 270))]
 localization = MockLocalization(sensors, Pose(72, 72, 45))
 
 
@@ -43,7 +43,11 @@ def main():
 
         #TODO: new function, just testing rn
         #Render confirmed to work, put in actual distances
-        render.render_distance_ray(localization.true_pose, 10, (255, 255, 255))
+        for mock_sensor in localization.mock_sensors:
+            sensor_distance = mock_sensor.stub_sensor_instance.distance
+            sensor_pose = mock_sensor.get_pose(localization.true_pose)
+
+            render.render_distance_ray(sensor_pose, sensor_distance, (255, 255, 255))
 
     
         render.flip()

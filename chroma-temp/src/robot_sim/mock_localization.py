@@ -9,6 +9,14 @@ class MockDistance:
     def __init__(self, offset):
         self.offset = offset
         self.stub_sensor_instance = vex.Distance(1)
+    
+    def get_pose(self, robot_pose):
+        sensor_x = robot_pose.x + self.offset.x * math.cos(math.radians(robot_pose.heading)) - self.offset.y * math.sin(math.radians(robot_pose.heading))
+        sensor_y = robot_pose.y + self.offset.x * math.sin(math.radians(robot_pose.heading)) + self.offset.y * math.cos(math.radians(robot_pose.heading))
+        
+        # Calculate sensor's global heading (robot heading + sensor angle offset)
+        sensor_heading = robot_pose.heading + self.offset.heading
+        return Pose(sensor_x, sensor_y, sensor_heading)
 
     def _get_distance_to_wall(self, robot_pose):
         """

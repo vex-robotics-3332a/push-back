@@ -26,13 +26,13 @@ controller=vex.Controller()
 
 #Drivewrapper setup
 
-left_motor_a = vex.Motor(vex.Ports.PORT14 , vex.GearSetting.RATIO_6_1, True)
-left_motor_b = vex.Motor(vex.Ports.PORT15, vex.GearSetting.RATIO_6_1, True)
-left_motor_c = vex.Motor(vex.Ports.PORT16, vex.GearSetting.RATIO_6_1, False)
+left_motor_a = vex.Motor(vex.Ports.PORT12, vex.GearSetting.RATIO_6_1, False)
+left_motor_b = vex.Motor(vex.Ports.PORT13, vex.GearSetting.RATIO_6_1, False)
+left_motor_c = vex.Motor(vex.Ports.PORT14, vex.GearSetting.RATIO_6_1, True)
 
-right_motor_a = vex.Motor(vex.Ports.PORT13, vex.GearSetting.RATIO_6_1, False)
-right_motor_b = vex.Motor(vex.Ports.PORT11, vex.GearSetting.RATIO_6_1, False)
-right_motor_c = vex.Motor(vex.Ports.PORT12, vex.GearSetting.RATIO_6_1, True) 
+right_motor_a = vex.Motor(vex.Ports.PORT17, vex.GearSetting.RATIO_6_1, True)
+right_motor_b = vex.Motor(vex.Ports.PORT18, vex.GearSetting.RATIO_6_1, True)
+right_motor_c = vex.Motor(vex.Ports.PORT19, vex.GearSetting.RATIO_6_1, False) 
 
 drivetrain = DriveWrapper(
                         left_motor_group=(left_motor_a, left_motor_b, left_motor_c),
@@ -112,9 +112,9 @@ def autonomous():
 
 
 brain.screen.print("Hello V5, localization starting...")
-localization_thread = vex.Thread(chassis.localization.localization_task)
+# localization_thread = vex.Thread(chassis.localization.localization_task)
 # localization_logger = vex.Thread(localization_log)
-# opcontrol_thread = vex.Thread(op_control)
+opcontrol_thread = vex.Thread(op_control)
 # err_logging = vex.Thread(log_distance_to_pt)
 
 
