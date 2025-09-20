@@ -77,10 +77,10 @@ odometry = TrackingWheels(
 
 lidar = Lidar(
     distance_sensors=[
-        DistanceSensor(sensor=vex.Distance(vex.Ports.PORT1), pose_offset=Pose(6.6, -2.7, 0)),
-        DistanceSensor(sensor=vex.Distance(vex.Ports.PORT1), pose_offset=Pose(4.25, 5, 90)),
-        DistanceSensor(sensor=vex.Distance(vex.Ports.PORT1), pose_offset=Pose(-3.75, 3.125, 180)),
-        DistanceSensor(sensor=vex.Distance(vex.Ports.PORT1), pose_offset=Pose(4.25, -5, 270))
+        DistanceSensor(sensor=vex.Distance(vex.Ports.PORT7), pose_offset=Pose(6.6, -2.7, 0)),
+        DistanceSensor(sensor=vex.Distance(vex.Ports.PORT8), pose_offset=Pose(4.25, 5, 90)),
+        DistanceSensor(sensor=vex.Distance(vex.Ports.PORT9), pose_offset=Pose(-3.75, 3.125, 180)),
+        DistanceSensor(sensor=vex.Distance(vex.Ports.PORT10), pose_offset=Pose(4.25, -5, 270))
         ]
 )
 mcl = MCL(lidar, Pose(0, 0, 0))
@@ -148,6 +148,18 @@ def log_distance_to_pt():
         print("Distance: " + str(distance))
         vex.wait(100, vex.MSEC)
 
+def log_mcl_info():
+    previous_theta = imu.heading()
+    while True:
+        current_theta = imu.heading()
+        odom_gain = odometry.get_global_frame_gain_vector(previous_theta, current_theta)
+        lidar.update()
+        distances = mcl.lidar.get_distances()
+        print("{distances: " + str(distances) + ", odom_gain: " + str({"x": odom_gain.x, "y": odom_gain.y}) + ", imu_heading: " + str(imu.heading()) + "}")
+
+        previous_theta = current_theta
+        vex.wait(20, vex.MSEC)
+
 def autonomous():
     chassis.move_to_pose(Pose(48, 0, 0), 100)
 
@@ -155,6 +167,7 @@ def autonomous():
 brain.screen.print("PRTS intializing...")
 localization_thread = vex.Thread(chassis.localization.localization_task)
 localization_logger = vex.Thread(localization_log)
+# mcl_logger = vex.Thread(log_mcl_info)
 opcontrol_thread = vex.Thread(op_control)
 # err_logging = vex.Thread(log_distance_to_pt)
 

@@ -6,201 +6,15 @@ import math
 import random
 import vex
 
-class mod_e8b4e4b3_Pose:
-
-    def __init__(self, x=0, y=0, heading=0) -> None:
-        self.x = x
-        self.y = y
-        self.heading = heading
-
-    def set(self, x=None, y=None, heading=None) -> None:
-        self.x = x if x is not None else self.x
-        self.y = y if y is not None else self.y
-        self.heading = heading if heading != None else self.heading
-
-    def __add__(self, pose):
-        return mod_e8b4e4b3_Pose(self.x + pose.x, self.y + pose.y, self.heading + pose.heading)
-
-    def __sub__(self, pose):
-        return mod_e8b4e4b3_Pose(self.x - pose.x, self.y - pose.y, self.heading - pose.heading)
-
-    def __truediv__(self, scalar):
-        return mod_e8b4e4b3_Pose(self.x / scalar, self.y / scalar, self.heading)
-
-    def __repr__(self):
-        return 'X: ' + str(self.x) + ', Y: ' + str(self.y) + ', Heading: ' + str(self.heading)
-mod_1bc431aa_PARTICLE_AMOUNT = 100
-mod_1bc431aa_XY_NOISE = 1
-mod_1bc431aa_INVALID_DISTANCE = 9999
-mod_1bc431aa_MAX_ERROR = 999
-class mod_1bc431aa_Particle:
-
-    def __init__(self, pose: mod_e8b4e4b3_Pose=mod_e8b4e4b3_Pose(0, 0, 0)):
-        self.pose = pose
-        self.weight = 1 / mod_1bc431aa_PARTICLE_AMOUNT
-
-    def get_distance_error(self, sin, cos, sensor_pose_offset, actual_distance):
-        x, y = (sensor_pose_offset.x + self.pose.x, sensor_pose_offset.y + self.pose.y)
-        try:
-            x_dist = abs((mod_c9064e4a_field.WIDTH - x) / cos if cos > 0 else x / cos)
-        except ZeroDivisionError:
-            x_dist = mod_c9064e4a_field.WIDTH - x
-        try:
-            y_dist = abs((mod_c9064e4a_field.HEIGHT - y) / sin if sin > 0 else y / sin)
-        except ZeroDivisionError:
-            y_dist = mod_c9064e4a_field.HEIGHT - y
-        return abs(min(x_dist, y_dist) - actual_distance)
-
-    def update_delta_noise(self, pose_gain):
-        updated_pose = mod_e8b4e4b3_Pose(pose_gain.x + mod_1bc431aa_XY_NOISE * 2 * (random.random() - 0.5), pose_gain.y + mod_1bc431aa_XY_NOISE * 2 * (random.random() - 0.5))
-        self.pose += updated_pose
-
-    def update_weight(self, sensor_pose_info):
-        self.weight = 1.0
-        for sin, cos, sensor_pose_offset, actual_distance in sensor_pose_info:
-            if actual_distance >= mod_1bc431aa_INVALID_DISTANCE:
-                continue
-            self.error = self.get_distance_error(sin, cos, sensor_pose_offset, actual_distance)
-            if self.error > mod_1bc431aa_MAX_ERROR:
-                self.weight *= 0.001
-            else:
-                self.weight *= mod_1bc431aa_gaussian(self.error)
-
-    def copy(self):
-        particle_copy = mod_1bc431aa_Particle(mod_e8b4e4b3_Pose(self.pose.x, self.pose.y, self.pose.heading))
-        particle_copy.weight = self.weight
-        return particle_copy
-mod_1bc431aa_GAUSSIAN_STDEV = 20
-mod_1bc431aa_GAUSSIAN_FACTOR = 1
-def mod_1bc431aa_gaussian(x):
-    return mod_1bc431aa_GAUSSIAN_FACTOR * math.exp(-0.5 * (x / mod_1bc431aa_GAUSSIAN_STDEV) ** 2) / (mod_1bc431aa_GAUSSIAN_STDEV * math.sqrt(2 * math.pi))
-class mod_c9064e4a_Field:
-
-    def __init__(self) -> None:
-        self.WIDTH = 144
-        self.HEIGHT = 144
-mod_c9064e4a_field = mod_c9064e4a_Field()
-class mod_1bc431aa_MCL:
-
-    def __init__(self, lidar, starting_pose):
-        self.lidar = lidar
-        self.particles = []
-        self.average_pose = mod_e8b4e4b3_Pose(starting_pose.x, starting_pose.y, starting_pose.heading)
-        self.update_starting_pose(starting_pose)
-
-    def update_particles(self, pose_gain, imu_heading):
-        self.lidar.update_sensor_offsets(mod_e8b4e4b3_Pose(0, 0, imu_heading))
-        self.lidar.update()
-        distances = self.lidar.get_distances()
-        sensor_pose_offsets = self.lidar.get_sensor_pose_offsets()
-        sensor_pose_info = []
-        for sensor_pose_offset, actual_distance in zip(sensor_pose_offsets, distances):
-            sin = math.sin(math.radians(sensor_pose_offset.heading + imu_heading))
-            cos = math.cos(math.radians(sensor_pose_offset.heading + imu_heading))
-            sensor_pose_info.append((sin, cos, sensor_pose_offset, actual_distance))
-        for particle in self.particles:
-            particle.update_delta_noise(pose_gain)
-            particle.update_weight(sensor_pose_info)
-
-    def _get_cumu_weight_list(self, weights):
-        cumu_weight_list = []
-        current_sum = 0
-        for weight in weights:
-            current_sum += weight
-            cumu_weight_list.append(current_sum)
-        return cumu_weight_list
-
-    def _get_sample_offset(self, weights):
-        random_slice_offset = random.random() / mod_1bc431aa_PARTICLE_AMOUNT
-        weight_sum = sum(weights)
-        return [(random_slice_offset + i / mod_1bc431aa_PARTICLE_AMOUNT) * weight_sum for i in range(mod_1bc431aa_PARTICLE_AMOUNT)]
-
-    def resample(self, imu_heading):
-        weights = [particle.weight for particle in self.particles]
-        line_offsets = self._get_sample_offset(weights)
-        cumu_weights = self._get_cumu_weight_list(weights)
-        new_particles = []
-        x_average = 0
-        y_average = 0
-        index = 0
-        for line_offset in line_offsets:
-            while cumu_weights[index] < line_offset:
-                index += 1
-            chosen_particle = self.particles[index]
-            new_particles.append(chosen_particle.copy())
-            x_average += chosen_particle.pose.x
-            y_average += chosen_particle.pose.y
-        self.particles = new_particles
-        x_average /= mod_1bc431aa_PARTICLE_AMOUNT
-        y_average /= mod_1bc431aa_PARTICLE_AMOUNT
-        self.average_pose = mod_e8b4e4b3_Pose(x_average, y_average, imu_heading)
-
-    def get_average_pose(self):
-        return self.average_pose
-
-    def update_starting_pose(self, new_pose):
-        self.particles = []
-        for _ in range(mod_1bc431aa_PARTICLE_AMOUNT):
-            noisy_x = new_pose.x + mod_1bc431aa_XY_NOISE * 10 * (random.random() - 0.5)
-            noisy_y = new_pose.y + mod_1bc431aa_XY_NOISE * 10 * (random.random() - 0.5)
-            self.particles.append(mod_1bc431aa_Particle(mod_e8b4e4b3_Pose(noisy_x, noisy_y, new_pose.heading)))
-        self.average_pose = mod_e8b4e4b3_Pose(new_pose.x, new_pose.y, new_pose.heading)
-class mod_a9e955b9_Localization:
-
-    def __init__(self, odometry, imu, mcl: mod_1bc431aa_MCL):
-        self.odometry = odometry
-        self.imu = imu
-        self.pose = mod_e8b4e4b3_Pose(0, 0, 0)
-        self.mcl = mcl
-
-    def set_pose(self, pose):
-        self.pose.set(pose.x, pose.y, pose.heading)
-
-    def initialize(self, pose, reset_encoders=True):
-        self.set_pose(pose)
-        self.mcl.update_starting_pose(pose)
-        if reset_encoders:
-            self.odometry.reset_encoders()
-
-    def localization_task(self):
-        previous_theta = self.pose.heading
-        while True:
-            current_theta = self.imu.heading()
-            odom_gain = self.odometry.get_global_frame_gain_vector(previous_theta, current_theta)
-            self.mcl.update_particles(mod_e8b4e4b3_Pose(odom_gain.x, odom_gain.y, 0), current_theta)
-            self.mcl.resample(current_theta)
-            self.pose = self.mcl.get_average_pose()
-            previous_theta = current_theta
-            vex.wait(10, vex.MSEC)
-class mod_e8b4e4b3_CartesianVector:
-
-    def __init__(self, x, y):
-        self.x = x
-        self.y = y
-
-    def __add__(self, other):
-        return mod_e8b4e4b3_CartesianVector(self.x + other.x, self.y + other.y)
-
-    def __sub__(self, other):
-        return mod_e8b4e4b3_CartesianVector(self.x - other.x, self.y - other.y)
-
-    def __mul__(self, other):
-        return mod_e8b4e4b3_CartesianVector(self.x * other.x, self.y * other.y)
-
-    def __truediv__(self, other):
-        return mod_e8b4e4b3_CartesianVector(self.x / other.x, self.y / other.y)
-
-    def __repr__(self):
-        return 'CartesianVector(x=' + str(self.x) + ', y=' + str(self.y) + ')'
-
-    def __str__(self):
-        return 'CartesianVector(x=' + str(round(self.x, 2)) + ', y=' + str(round(self.y, 2)) + ')'
-
-    def rotate(self, theta):
-        return mod_e8b4e4b3_CartesianVector(self.x * math.cos(math.radians(theta)) - self.y * math.sin(math.radians(theta)), self.x * math.sin(math.radians(theta)) + self.y * math.cos(math.radians(theta)))
-
-    def to_polar(self):
-        return mod_e8b4e4b3_PolarVector(math.sqrt(self.x ** 2 + self.y ** 2), math.degrees(math.atan2(self.y, self.x)))
+def mod_e8b4e4b3_angle_difference(theta_1, theta_2):
+    diff = theta_2 - theta_1
+    if diff > 180:
+        diff -= 360
+    elif diff < -180:
+        diff += 360
+    return diff
+def mod_e8b4e4b3_convert_to_360(theta):
+    return theta % 360
 class mod_e8b4e4b3_PolarVector:
 
     def __init__(self, magnitude, theta):
@@ -230,15 +44,35 @@ class mod_e8b4e4b3_PolarVector:
 
     def to_cartesian(self):
         return mod_e8b4e4b3_CartesianVector(self.magnitude * math.cos(math.radians(self.theta)), self.magnitude * math.sin(math.radians(self.theta)))
-def mod_e8b4e4b3_angle_difference(theta_1, theta_2):
-    diff = theta_2 - theta_1
-    if diff > 180:
-        diff -= 360
-    elif diff < -180:
-        diff += 360
-    return diff
-def mod_e8b4e4b3_convert_to_360(theta):
-    return theta % 360
+class mod_e8b4e4b3_CartesianVector:
+
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+    def __add__(self, other):
+        return mod_e8b4e4b3_CartesianVector(self.x + other.x, self.y + other.y)
+
+    def __sub__(self, other):
+        return mod_e8b4e4b3_CartesianVector(self.x - other.x, self.y - other.y)
+
+    def __mul__(self, other):
+        return mod_e8b4e4b3_CartesianVector(self.x * other.x, self.y * other.y)
+
+    def __truediv__(self, other):
+        return mod_e8b4e4b3_CartesianVector(self.x / other.x, self.y / other.y)
+
+    def __repr__(self):
+        return 'CartesianVector(x=' + str(self.x) + ', y=' + str(self.y) + ')'
+
+    def __str__(self):
+        return 'CartesianVector(x=' + str(round(self.x, 2)) + ', y=' + str(round(self.y, 2)) + ')'
+
+    def rotate(self, theta):
+        return mod_e8b4e4b3_CartesianVector(self.x * math.cos(math.radians(theta)) - self.y * math.sin(math.radians(theta)), self.x * math.sin(math.radians(theta)) + self.y * math.cos(math.radians(theta)))
+
+    def to_polar(self):
+        return mod_e8b4e4b3_PolarVector(math.sqrt(self.x ** 2 + self.y ** 2), math.degrees(math.atan2(self.y, self.x)))
 class mod_7a132430_MotionControl:
 
     def __init__(self, localization, linear_pid=None, horizontal_pid=None, angular_pid=None):
@@ -363,6 +197,172 @@ class mod_569b034f_DriveWrapper:
             self.stop_right()
         else:
             self.spin_right(right_speed)
+class mod_e8b4e4b3_Pose:
+
+    def __init__(self, x=0, y=0, heading=0) -> None:
+        self.x = x
+        self.y = y
+        self.heading = heading
+
+    def set(self, x=None, y=None, heading=None) -> None:
+        self.x = x if x is not None else self.x
+        self.y = y if y is not None else self.y
+        self.heading = heading if heading != None else self.heading
+
+    def __add__(self, pose):
+        return mod_e8b4e4b3_Pose(self.x + pose.x, self.y + pose.y, self.heading + pose.heading)
+
+    def __sub__(self, pose):
+        return mod_e8b4e4b3_Pose(self.x - pose.x, self.y - pose.y, self.heading - pose.heading)
+
+    def __truediv__(self, scalar):
+        return mod_e8b4e4b3_Pose(self.x / scalar, self.y / scalar, self.heading)
+
+    def __repr__(self):
+        return 'X: ' + str(self.x) + ', Y: ' + str(self.y) + ', Heading: ' + str(self.heading)
+class mod_1bc431aa_Particle:
+
+    def __init__(self, pose: mod_e8b4e4b3_Pose):
+        self.pose = pose
+        self.weight = 1 / mod_1bc431aa_PARTICLE_AMOUNT
+
+    def get_distance_error(self, sin, cos, sensor_pose_offset, actual_distance):
+        x, y = (sensor_pose_offset.x + self.pose.x, sensor_pose_offset.y + self.pose.y)
+        try:
+            x_dist = abs((mod_c9064e4a_field.WIDTH - x) / cos if cos > 0 else x / cos)
+        except ZeroDivisionError:
+            x_dist = mod_c9064e4a_field.WIDTH - x
+        try:
+            y_dist = abs((mod_c9064e4a_field.HEIGHT - y) / sin if sin > 0 else y / sin)
+        except ZeroDivisionError:
+            y_dist = mod_c9064e4a_field.HEIGHT - y
+        return abs(min(x_dist, y_dist) - actual_distance)
+
+    def update_delta_noise(self, pose_gain):
+        updated_pose = mod_e8b4e4b3_Pose(pose_gain.x + mod_1bc431aa_XY_NOISE * 2 * (random.random() - 0.5), pose_gain.y + mod_1bc431aa_XY_NOISE * 2 * (random.random() - 0.5))
+        self.pose += updated_pose
+
+    def update_weight(self, sensor_pose_info):
+        self.weight = 1.0
+        for sin, cos, sensor_pose_offset, actual_distance in sensor_pose_info:
+            if actual_distance == mod_1bc431aa_INVALID_DISTANCE:
+                continue
+            self.error = self.get_distance_error(sin, cos, sensor_pose_offset, actual_distance)
+            if self.error > mod_1bc431aa_MAX_ERROR:
+                self.weight *= 0.001
+            else:
+                self.weight *= mod_1bc431aa_gaussian(self.error)
+
+    def copy(self):
+        particle_copy = mod_1bc431aa_Particle(mod_e8b4e4b3_Pose(self.pose.x, self.pose.y, self.pose.heading))
+        particle_copy.weight = self.weight
+        return particle_copy
+mod_1bc431aa_MAX_ERROR = 6
+mod_1bc431aa_GAUSSIAN_STDEV = 20
+mod_1bc431aa_GAUSSIAN_FACTOR = 1
+def mod_1bc431aa_gaussian(x):
+    return mod_1bc431aa_GAUSSIAN_FACTOR * math.exp(-0.5 * (x / mod_1bc431aa_GAUSSIAN_STDEV) ** 2) / (mod_1bc431aa_GAUSSIAN_STDEV * math.sqrt(2 * math.pi))
+class mod_c9064e4a_Field:
+
+    def __init__(self) -> None:
+        self.WIDTH = 144
+        self.HEIGHT = 144
+mod_c9064e4a_field = mod_c9064e4a_Field()
+mod_1bc431aa_INVALID_DISTANCE = 0
+mod_1bc431aa_XY_NOISE = 1
+mod_1bc431aa_PARTICLE_AMOUNT = 400
+class mod_1bc431aa_MCL:
+
+    def __init__(self, lidar, starting_pose):
+        self.lidar = lidar
+        self.particles = []
+        self.average_pose = mod_e8b4e4b3_Pose(starting_pose.x, starting_pose.y, starting_pose.heading)
+        self.update_starting_pose(starting_pose)
+
+    def update_particles(self, pose_gain, imu_heading):
+        self.lidar.update_sensor_offsets(mod_e8b4e4b3_Pose(0, 0, imu_heading))
+        self.lidar.update()
+        distances = self.lidar.get_distances()
+        sensor_pose_offsets = self.lidar.get_sensor_pose_offsets()
+        sensor_pose_info = []
+        for sensor_pose_offset, actual_distance in zip(sensor_pose_offsets, distances):
+            sin = math.sin(math.radians(sensor_pose_offset.heading + imu_heading))
+            cos = math.cos(math.radians(sensor_pose_offset.heading + imu_heading))
+            sensor_pose_info.append((sin, cos, sensor_pose_offset, actual_distance))
+        for particle in self.particles:
+            particle.update_delta_noise(pose_gain)
+            particle.update_weight(sensor_pose_info)
+
+    def _get_cumu_weight_list(self, weights):
+        cumu_weight_list = []
+        current_sum = 0
+        for weight in weights:
+            current_sum += weight
+            cumu_weight_list.append(current_sum)
+        return cumu_weight_list
+
+    def _get_sample_offset(self, weights):
+        random_slice_offset = random.random() / mod_1bc431aa_PARTICLE_AMOUNT
+        weight_sum = sum(weights)
+        return [(random_slice_offset + i / mod_1bc431aa_PARTICLE_AMOUNT) * weight_sum for i in range(mod_1bc431aa_PARTICLE_AMOUNT)]
+
+    def resample(self, imu_heading):
+        weights = [particle.weight for particle in self.particles]
+        line_offsets = self._get_sample_offset(weights)
+        cumu_weights = self._get_cumu_weight_list(weights)
+        new_particles = []
+        x_average = 0
+        y_average = 0
+        index = 0
+        for line_offset in line_offsets:
+            while cumu_weights[index] < line_offset:
+                index += 1
+            chosen_particle = self.particles[index]
+            new_particles.append(chosen_particle.copy())
+            x_average += chosen_particle.pose.x
+            y_average += chosen_particle.pose.y
+        self.particles = new_particles
+        x_average /= mod_1bc431aa_PARTICLE_AMOUNT
+        y_average /= mod_1bc431aa_PARTICLE_AMOUNT
+        self.average_pose = mod_e8b4e4b3_Pose(x_average, y_average, imu_heading)
+
+    def get_average_pose(self):
+        return self.average_pose
+
+    def update_starting_pose(self, new_pose):
+        self.particles = []
+        for _ in range(mod_1bc431aa_PARTICLE_AMOUNT):
+            noisy_x = new_pose.x + mod_1bc431aa_XY_NOISE * 10 * (random.random() - 0.5)
+            noisy_y = new_pose.y + mod_1bc431aa_XY_NOISE * 10 * (random.random() - 0.5)
+            self.particles.append(mod_1bc431aa_Particle(mod_e8b4e4b3_Pose(noisy_x, noisy_y, new_pose.heading)))
+        self.average_pose = mod_e8b4e4b3_Pose(new_pose.x, new_pose.y, new_pose.heading)
+class mod_a9e955b9_Localization:
+
+    def __init__(self, odometry, imu, mcl: mod_1bc431aa_MCL):
+        self.odometry = odometry
+        self.imu = imu
+        self.pose = mod_e8b4e4b3_Pose(0, 0, 0)
+        self.mcl = mcl
+
+    def set_pose(self, pose):
+        self.pose.set(pose.x, pose.y, pose.heading)
+
+    def initialize(self, pose, reset_encoders=True):
+        self.set_pose(pose)
+        self.mcl.update_starting_pose(pose)
+        if reset_encoders:
+            self.odometry.reset_encoders()
+
+    def localization_task(self):
+        previous_theta = self.pose.heading
+        while True:
+            current_theta = self.imu.heading()
+            odom_gain = self.odometry.get_global_frame_gain_vector(previous_theta, current_theta)
+            self.mcl.update_particles(mod_e8b4e4b3_Pose(odom_gain.x, odom_gain.y, 0), current_theta)
+            self.mcl.resample(current_theta)
+            self.pose = self.mcl.get_average_pose()
+            previous_theta = current_theta
+            vex.wait(10, vex.MSEC)
 class mod_70ce7b41_Chassis:
 
     def __init__(self, drive_wrapper: mod_569b034f_DriveWrapper, localization: mod_a9e955b9_Localization, motion_control: mod_7a132430_MotionControl) -> None:
@@ -424,88 +424,42 @@ def mod_e8b4e4b3_average_angle(theta_1, theta_2):
     return mod_e8b4e4b3_convert_to_360(result)
 def mod_e8b4e4b3_convert_to_180(theta):
     return theta % 180
-class mod_4ea5acdc_DriveTracker:
+class mod_7a132430_PID:
 
-    def __init__(self, motors, gear_ratio):
-        self.motors = motors
-        self.gear_ratio = gear_ratio
-
-    def position(self):
-        position = 0
-        for motor in self.motors:
-            position += motor.position()
-        return position / len(self.motors) * self.gear_ratio
-
-    def reset_position(self):
-        for motor in self.motors:
-            motor.reset_position()
-left_motor_a = vex.Motor(vex.Ports.PORT12, vex.GearSetting.RATIO_6_1, True)
-left_motor_c = vex.Motor(vex.Ports.PORT14, vex.GearSetting.RATIO_6_1, False)
-left_motor_b = vex.Motor(vex.Ports.PORT13, vex.GearSetting.RATIO_6_1, True)
-right_motor_a = vex.Motor(vex.Ports.PORT17, vex.GearSetting.RATIO_6_1, True)
-right_motor_b = vex.Motor(vex.Ports.PORT18, vex.GearSetting.RATIO_6_1, False)
-right_motor_c = vex.Motor(vex.Ports.PORT19, vex.GearSetting.RATIO_6_1, False)
-drivetrain_tracker = mod_4ea5acdc_DriveTracker(motors=(left_motor_a, left_motor_b, left_motor_c, right_motor_a, right_motor_b, right_motor_c), gear_ratio=36 / 48)
-class mod_4ea5acdc_TrackingWheel:
-
-    def __init__(self, encoder, wheel_diameter, offset):
-        self.encoder = encoder
-        self.wheel_diameter = wheel_diameter
-        self.previous_travel = 0
-        self.offset = offset
-
-    def _get_travel(self):
-        return self.encoder.position() / 360 * self.wheel_diameter * math.pi
-
-    def get_chord_length(self, start_theta, end_theta):
-        try:
-            delta_theta = mod_e8b4e4b3_angle_difference(start_theta, end_theta)
-            arc_radius = (self._get_travel() - self.previous_travel) / math.radians(delta_theta) - self.offset
-            chord_length = 2 * arc_radius * math.sin(math.radians(delta_theta) / 2)
-        except ZeroDivisionError:
-            chord_length = self._get_travel() - self.previous_travel
-        finally:
-            self.previous_travel = self._get_travel()
-            return chord_length
+    def __init__(self, Kp, Ki, Kd, slew=float('inf')):
+        self.kp = Kp
+        self.ki = Ki
+        self.kd = Kd
+        self.slew = slew
+        self.previous_error = 0
+        self.previous_integral = 0
+        self.previous_power = 0
+        self.delta_time = 10
 
     def reset(self):
-        self.previous_travel = 0
-        self.encoder.reset_position()
-linear_tracker = mod_4ea5acdc_TrackingWheel(encoder=drivetrain_tracker, wheel_diameter=2.75, offset=0)
-class mod_4ea5acdc_NullTracker:
+        self.previous_error = 0
+        self.previous_integral = 0
+        self.previous_power = 0
 
-    def __init__(self):
-        pass
-
-    def get_chord_length(self, start_theta, end_theta):
-        return 0
-
-    def reset(self):
-        pass
-class mod_4ea5acdc_TrackingWheels:
-
-    def __init__(self, linear_tracker=mod_4ea5acdc_NullTracker(), horizontal_tracker=mod_4ea5acdc_NullTracker()):
-        self.linear_tracker = linear_tracker
-        self.horizontal_tracker = horizontal_tracker
-
-    def reset_encoders(self):
-        if self.horizontal_tracker:
-            self.horizontal_tracker.reset()
-        if self.linear_tracker:
-            self.linear_tracker.reset()
-
-    def _get_local_frame_vectors(self, start_theta, end_theta):
-        linear_vector_magnitude = self.linear_tracker.get_chord_length(start_theta, end_theta)
-        horizontal_vector_magnitude = self.horizontal_tracker.get_chord_length(start_theta, end_theta)
-        local_frame_angle = mod_e8b4e4b3_average_angle(start_theta, end_theta)
-        return (mod_e8b4e4b3_PolarVector(linear_vector_magnitude, local_frame_angle), mod_e8b4e4b3_PolarVector(horizontal_vector_magnitude, local_frame_angle + 90))
-
-    def get_global_frame_gain_vector(self, start_theta, end_theta):
-        local_frame_vectors = self._get_local_frame_vectors(start_theta, end_theta)
-        linear_vector = local_frame_vectors[0].to_cartesian()
-        horizontal_vector = local_frame_vectors[1].to_cartesian()
-        return linear_vector + horizontal_vector
-odometry = mod_4ea5acdc_TrackingWheels(linear_tracker=linear_tracker)
+    def get_change(self, error, scaler=1):
+        proportional = error * self.kp
+        integral = (self.previous_integral + self.delta_time * error) * self.ki
+        derivative = (error - self.previous_error) / self.delta_time * self.kd
+        output_power = (proportional + integral + derivative) * scaler
+        power_change = output_power - self.previous_power
+        if abs(power_change) > self.slew:
+            print('Slew limit hit')
+            if power_change > 0:
+                output_power = self.previous_power + self.slew
+            else:
+                output_power = self.previous_power - self.slew
+        self.previous_power = output_power
+        self.previous_integral = integral
+        self.previous_error = error
+        return output_power
+horizontal_pid = mod_7a132430_PID(2, 0, 0)
+linear_pid = mod_7a132430_PID(5, 0.001, 10, 20)
+angular_pid = mod_7a132430_PID(2, 0, 10)
 class mod_1bc431aa_DistanceSensor:
 
     def __init__(self, sensor, pose_offset):
@@ -542,46 +496,92 @@ class mod_1bc431aa_Lidar:
     def update(self):
         for sensor in self.distance_sensors:
             sensor.update()
-lidar = mod_1bc431aa_Lidar(distance_sensors=[mod_1bc431aa_DistanceSensor(sensor=vex.Distance(vex.Ports.PORT1), pose_offset=mod_e8b4e4b3_Pose(6.6, -2.7, 0)), mod_1bc431aa_DistanceSensor(sensor=vex.Distance(vex.Ports.PORT1), pose_offset=mod_e8b4e4b3_Pose(4.25, 5, 90)), mod_1bc431aa_DistanceSensor(sensor=vex.Distance(vex.Ports.PORT1), pose_offset=mod_e8b4e4b3_Pose(-3.75, 3.125, 180)), mod_1bc431aa_DistanceSensor(sensor=vex.Distance(vex.Ports.PORT1), pose_offset=mod_e8b4e4b3_Pose(4.25, -5, 270))])
+lidar = mod_1bc431aa_Lidar(distance_sensors=[mod_1bc431aa_DistanceSensor(sensor=vex.Distance(vex.Ports.PORT7), pose_offset=mod_e8b4e4b3_Pose(6.6, -2.7, 0)), mod_1bc431aa_DistanceSensor(sensor=vex.Distance(vex.Ports.PORT8), pose_offset=mod_e8b4e4b3_Pose(4.25, 5, 90)), mod_1bc431aa_DistanceSensor(sensor=vex.Distance(vex.Ports.PORT9), pose_offset=mod_e8b4e4b3_Pose(-3.75, 3.125, 180)), mod_1bc431aa_DistanceSensor(sensor=vex.Distance(vex.Ports.PORT10), pose_offset=mod_e8b4e4b3_Pose(4.25, -5, 270))])
 mcl = mod_1bc431aa_MCL(lidar, mod_e8b4e4b3_Pose(0, 0, 0))
 imu = mod_405c1b68_Imu(vex.Inertial(vex.Ports.PORT1))
-localization = mod_a9e955b9_Localization(odometry=odometry, imu=imu, mcl=mcl)
-class mod_7a132430_PID:
+class mod_4ea5acdc_NullTracker:
 
-    def __init__(self, Kp, Ki, Kd, slew=float('inf')):
-        self.kp = Kp
-        self.ki = Ki
-        self.kd = Kd
-        self.slew = slew
-        self.previous_error = 0
-        self.previous_integral = 0
-        self.previous_power = 0
-        self.delta_time = 10
+    def __init__(self):
+        pass
+
+    def get_chord_length(self, start_theta, end_theta):
+        return 0
 
     def reset(self):
-        self.previous_error = 0
-        self.previous_integral = 0
-        self.previous_power = 0
+        pass
+class mod_4ea5acdc_TrackingWheels:
 
-    def get_change(self, error, scaler=1):
-        proportional = error * self.kp
-        integral = (self.previous_integral + self.delta_time * error) * self.ki
-        derivative = (error - self.previous_error) / self.delta_time * self.kd
-        output_power = (proportional + integral + derivative) * scaler
-        power_change = output_power - self.previous_power
-        if abs(power_change) > self.slew:
-            print('Slew limit hit')
-            if power_change > 0:
-                output_power = self.previous_power + self.slew
-            else:
-                output_power = self.previous_power - self.slew
-        self.previous_power = output_power
-        self.previous_integral = integral
-        self.previous_error = error
-        return output_power
-linear_pid = mod_7a132430_PID(5, 0.001, 10, 20)
-angular_pid = mod_7a132430_PID(2, 0, 10)
-horizontal_pid = mod_7a132430_PID(2, 0, 0)
+    def __init__(self, linear_tracker=mod_4ea5acdc_NullTracker(), horizontal_tracker=mod_4ea5acdc_NullTracker()):
+        self.linear_tracker = linear_tracker
+        self.horizontal_tracker = horizontal_tracker
+
+    def reset_encoders(self):
+        if self.horizontal_tracker:
+            self.horizontal_tracker.reset()
+        if self.linear_tracker:
+            self.linear_tracker.reset()
+
+    def _get_local_frame_vectors(self, start_theta, end_theta):
+        linear_vector_magnitude = self.linear_tracker.get_chord_length(start_theta, end_theta)
+        horizontal_vector_magnitude = self.horizontal_tracker.get_chord_length(start_theta, end_theta)
+        local_frame_angle = mod_e8b4e4b3_average_angle(start_theta, end_theta)
+        return (mod_e8b4e4b3_PolarVector(linear_vector_magnitude, local_frame_angle), mod_e8b4e4b3_PolarVector(horizontal_vector_magnitude, local_frame_angle + 90))
+
+    def get_global_frame_gain_vector(self, start_theta, end_theta):
+        local_frame_vectors = self._get_local_frame_vectors(start_theta, end_theta)
+        linear_vector = local_frame_vectors[0].to_cartesian()
+        horizontal_vector = local_frame_vectors[1].to_cartesian()
+        return linear_vector + horizontal_vector
+class mod_4ea5acdc_TrackingWheel:
+
+    def __init__(self, encoder, wheel_diameter, offset):
+        self.encoder = encoder
+        self.wheel_diameter = wheel_diameter
+        self.previous_travel = 0
+        self.offset = offset
+
+    def _get_travel(self):
+        return self.encoder.position() / 360 * self.wheel_diameter * math.pi
+
+    def get_chord_length(self, start_theta, end_theta):
+        try:
+            delta_theta = mod_e8b4e4b3_angle_difference(start_theta, end_theta)
+            arc_radius = (self._get_travel() - self.previous_travel) / math.radians(delta_theta) - self.offset
+            chord_length = 2 * arc_radius * math.sin(math.radians(delta_theta) / 2)
+        except ZeroDivisionError:
+            chord_length = self._get_travel() - self.previous_travel
+        finally:
+            self.previous_travel = self._get_travel()
+            return chord_length
+
+    def reset(self):
+        self.previous_travel = 0
+        self.encoder.reset_position()
+class mod_4ea5acdc_DriveTracker:
+
+    def __init__(self, motors, gear_ratio):
+        self.motors = motors
+        self.gear_ratio = gear_ratio
+
+    def position(self):
+        position = 0
+        for motor in self.motors:
+            position += motor.position()
+        return position / len(self.motors) * self.gear_ratio
+
+    def reset_position(self):
+        for motor in self.motors:
+            motor.reset_position()
+left_motor_b = vex.Motor(vex.Ports.PORT13, vex.GearSetting.RATIO_6_1, True)
+right_motor_b = vex.Motor(vex.Ports.PORT18, vex.GearSetting.RATIO_6_1, False)
+right_motor_c = vex.Motor(vex.Ports.PORT19, vex.GearSetting.RATIO_6_1, False)
+right_motor_a = vex.Motor(vex.Ports.PORT17, vex.GearSetting.RATIO_6_1, True)
+left_motor_a = vex.Motor(vex.Ports.PORT12, vex.GearSetting.RATIO_6_1, True)
+left_motor_c = vex.Motor(vex.Ports.PORT14, vex.GearSetting.RATIO_6_1, False)
+drivetrain_tracker = mod_4ea5acdc_DriveTracker(motors=(left_motor_a, left_motor_b, left_motor_c, right_motor_a, right_motor_b, right_motor_c), gear_ratio=36 / 48)
+linear_tracker = mod_4ea5acdc_TrackingWheel(encoder=drivetrain_tracker, wheel_diameter=2.75, offset=0)
+odometry = mod_4ea5acdc_TrackingWheels(linear_tracker=linear_tracker)
+localization = mod_a9e955b9_Localization(odometry=odometry, imu=imu, mcl=mcl)
 motion_control = mod_7a132430_MotionControl(localization=localization, linear_pid=linear_pid, horizontal_pid=horizontal_pid, angular_pid=angular_pid)
 controller = vex.Controller()
 drivetrain = mod_569b034f_DriveWrapper(left_motor_group=(left_motor_a, left_motor_b, left_motor_c), right_motor_group=(right_motor_a, right_motor_b, right_motor_c), wheel_diameter=2.75, gear_ratio=36 / 48, linear_axis_joystick=controller.axis3, angular_axis_joystick=controller.axis1, brake_mode=vex.BrakeType.HOLD)
@@ -725,6 +725,16 @@ def log_distance_to_pt():
         distance = chassis.motion_control.get_signed_distance(pose, mod_e8b4e4b3_Pose(48, 0, 0))
         print('Distance: ' + str(distance))
         vex.wait(100, vex.MSEC)
+def log_mcl_info():
+    previous_theta = imu.heading()
+    while True:
+        current_theta = imu.heading()
+        odom_gain = odometry.get_global_frame_gain_vector(previous_theta, current_theta)
+        lidar.update()
+        distances = mcl.lidar.get_distances()
+        print('{distances: ' + str(distances) + ', odom_gain: ' + str({'x': odom_gain.x, 'y': odom_gain.y}) + ', imu_heading: ' + str(imu.heading()) + '}')
+        previous_theta = current_theta
+        vex.wait(20, vex.MSEC)
 def log_robot_local_error():
     while True:
         pose = chassis.localization.pose

@@ -9,10 +9,10 @@ from vex import INCHES
 GAUSSIAN_FACTOR = 1
 GAUSSIAN_STDEV = 20  # Increased to make weights less harsh
 XY_NOISE = 1
-PARTICLE_AMOUNT = 100
+PARTICLE_AMOUNT = 400
 
-MAX_ERROR = 999
-INVALID_DISTANCE = 9999
+MAX_ERROR = 6
+INVALID_DISTANCE = 0
 
 def gaussian(x):
     return GAUSSIAN_FACTOR * math.exp(-0.5 * (x / GAUSSIAN_STDEV) ** 2) / (GAUSSIAN_STDEV * math.sqrt(2 * math.pi))
@@ -64,7 +64,7 @@ class Lidar:
         
 
 class Particle:
-    def __init__(self, pose: Pose = Pose(0, 0, 0)):
+    def __init__(self, pose: Pose):
         self.pose = pose
         self.weight = 1/PARTICLE_AMOUNT
     
@@ -92,7 +92,7 @@ class Particle:
         # Reset weight to base value before updating
         self.weight = 1.0
         for sin, cos, sensor_pose_offset, actual_distance in sensor_pose_info:
-            if actual_distance >= INVALID_DISTANCE:
+            if actual_distance == INVALID_DISTANCE:
                 continue
             self.error = self.get_distance_error(sin, cos, sensor_pose_offset, actual_distance)
             if self.error > MAX_ERROR:
