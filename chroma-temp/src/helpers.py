@@ -75,6 +75,9 @@ class Pose:
     def __sub__(self, pose):
         return Pose(self.x - pose.x, self.y - pose.y, self.heading - pose.heading)
     
+    def __truediv__(self, scalar):
+        return Pose(self.x / scalar, self.y / scalar, self.heading)
+    
     def __repr__(self):
         return "X: " + str(self.x) + ", Y: " + str(self.y) + ", Heading: " + str(self.heading)
 

@@ -65,10 +65,18 @@ class DriveWrapper:
             motor.stop()
 
     def get_controller_axis_values(self) -> tuple[float, float]:
-        linear_vel = self.linear_axis.position() * (100/127)
-        angular_vel = self.angular_axis.position() * (100/127)
+        linear_vel = self.linear_axis.position()
+        angular_vel = self.angular_axis.position()
 
         return linear_vel, angular_vel
+
+    def spin_left_v(self, power_percent) -> None:
+        for motor in self.left_motor_group:
+            motor.spin(vex.FORWARD, power_percent * 12.7, vex.VOLT)
+    
+    def spin_right_v(self, power_percent) -> None:
+        for motor in self.right_motor_group:
+            motor.spin(vex.FORWARD, power_percent * 12.7, vex.VOLT)
     
     def spin_left(self, power_percent) -> None:
         for motor in self.left_motor_group:
@@ -82,6 +90,7 @@ class DriveWrapper:
         linear_vel, angular_vel = self.get_controller_axis_values()
         left_speed = linear_vel + angular_vel
         right_speed = linear_vel - angular_vel
+        # print("Left speed: " + str(left_speed) + " Right speed: " + str(right_speed))
 
         if abs(left_speed) < self.deadband_range:
             self.stop_left()

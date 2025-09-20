@@ -1,6 +1,34 @@
 import math
 from helpers import PolarVector, average_angle, angle_difference
 
+
+
+class DriveTracker:
+    def __init__(self, motors, gear_ratio):
+        #basic drivetrain wrapper to interace with a drivetrain side for odometry purposes
+        self.motors = motors
+        self.gear_ratio = gear_ratio
+    
+    def position(self):
+        position = 0
+        for motor in self.motors:
+            position += motor.position()
+        return position/len(self.motors) * self.gear_ratio
+    
+    def reset_position(self):
+        for motor in self.motors:
+            motor.reset_position()
+
+class NullTracker:
+    def __init__(self):
+        pass
+    
+    def get_chord_length(self, start_theta, end_theta):
+        return 0
+    
+    def reset(self):
+        pass
+
 class TrackingWheel:
     def __init__(self, encoder, wheel_diameter, offset):
         self.encoder = encoder
@@ -24,16 +52,18 @@ class TrackingWheel:
     
     def reset(self):
         self.previous_travel = 0
-        self.encoder.set_position(0)
+        self.encoder.reset_position()
     
-class Odometry:
-    def __init__(self, linear_tracker=None, horizontal_tracker=None):
+class TrackingWheels:
+    def __init__(self, linear_tracker=NullTracker(), horizontal_tracker=NullTracker()):
         self.linear_tracker = linear_tracker
         self.horizontal_tracker = horizontal_tracker
     
     def reset_encoders(self):
-        self.linear_tracker.reset()
-        self.horizontal_tracker.reset()
+        if self.horizontal_tracker:
+            self.horizontal_tracker.reset()
+        if self.linear_tracker:
+            self.linear_tracker.reset()
             
 
     def _get_local_frame_vectors(self, start_theta, end_theta):

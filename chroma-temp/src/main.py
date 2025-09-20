@@ -9,15 +9,21 @@
 
 # Library imports
 import vex
-from odom import Odometry, TrackingWheel
+from odom import TrackingWheels, TrackingWheel, DriveTracker
 from localization import Localization
 from helpers import Pose
 from hal.imu import Imu
+from mcl import MCL, Lidar, DistanceSensor
 from motion_control import MotionControl, PID
 from hal.drivetrain import DriveWrapper
 from chassis import Chassis
 import math
 from helpers import angle_difference
+
+#subsystems
+from subsystems.intake import Intake
+from subsystems.blocker import Blocker
+from subsystems.scraper import Scraper
 
 
 # configuration
@@ -26,12 +32,12 @@ controller=vex.Controller()
 
 #Drivewrapper setup
 
-left_motor_a = vex.Motor(vex.Ports.PORT12, vex.GearSetting.RATIO_6_1, False)
-left_motor_b = vex.Motor(vex.Ports.PORT13, vex.GearSetting.RATIO_6_1, False)
-left_motor_c = vex.Motor(vex.Ports.PORT14, vex.GearSetting.RATIO_6_1, True)
+left_motor_a = vex.Motor(vex.Ports.PORT12, vex.GearSetting.RATIO_6_1, True)
+left_motor_b = vex.Motor(vex.Ports.PORT13, vex.GearSetting.RATIO_6_1, True)
+left_motor_c = vex.Motor(vex.Ports.PORT14, vex.GearSetting.RATIO_6_1, False)
 
 right_motor_a = vex.Motor(vex.Ports.PORT17, vex.GearSetting.RATIO_6_1, True)
-right_motor_b = vex.Motor(vex.Ports.PORT18, vex.GearSetting.RATIO_6_1, True)
+right_motor_b = vex.Motor(vex.Ports.PORT18, vex.GearSetting.RATIO_6_1, False)
 right_motor_c = vex.Motor(vex.Ports.PORT19, vex.GearSetting.RATIO_6_1, False) 
 
 drivetrain = DriveWrapper(
@@ -44,23 +50,42 @@ drivetrain = DriveWrapper(
                         brake_mode=vex.BrakeType.HOLD)
 
 #Localization setup configuration
-imu = Imu(vex.Inertial(vex.Ports.PORT2))
+imu = Imu(vex.Inertial(vex.Ports.PORT1))
 
-linear_tracking_wheel = TrackingWheel(
-    encoder=vex.Rotation(vex.Ports.PORT18),
-    wheel_diameter=2,
+drivetrain_tracker = DriveTracker(
+    motors=(left_motor_a, left_motor_b, left_motor_c, right_motor_a, right_motor_b, right_motor_c),
+    gear_ratio=36/48)
+
+linear_tracker = TrackingWheel(
+    encoder=drivetrain_tracker,
+    wheel_diameter=2.75,
     offset=0)
-horizontal_tracking_wheel = TrackingWheel(
-    encoder=vex.Rotation(vex.Ports.PORT17),
-    wheel_diameter=2,
-    offset=0)
 
 
-odometry = Odometry(
-    linear_tracker=linear_tracking_wheel,
-    horizontal_tracker=horizontal_tracking_wheel)
+# linear_tracking_wheel = TrackingWheel(
+#     encoder=vex.Rotation(vex.Ports.PORT18),
+#     wheel_diameter=2,
+#     offset=0)
+# horizontal_tracking_wheel = TrackingWheel(
+#     encoder=vex.Rotation(vex.Ports.PORT17),
+#     wheel_diameter=2,
+#     offset=0)
 
-localization = Localization(odometry=odometry, imu=imu)
+
+odometry = TrackingWheels(
+    linear_tracker=linear_tracker)
+
+lidar = Lidar(
+    distance_sensors=[
+        DistanceSensor(sensor=vex.Distance(vex.Ports.PORT1), pose_offset=Pose(6.6, -2.7, 0)),
+        DistanceSensor(sensor=vex.Distance(vex.Ports.PORT1), pose_offset=Pose(4.25, 5, 90)),
+        DistanceSensor(sensor=vex.Distance(vex.Ports.PORT1), pose_offset=Pose(-3.75, 3.125, 180)),
+        DistanceSensor(sensor=vex.Distance(vex.Ports.PORT1), pose_offset=Pose(4.25, -5, 270))
+        ]
+)
+mcl = MCL(lidar, Pose(0, 0, 0))
+
+localization = Localization(odometry=odometry, imu=imu, mcl=mcl)
 
 #motion control
 linear_pid = PID(5, 0.001, 10, 20)
@@ -79,8 +104,23 @@ chassis = Chassis(
     localization=localization,
     motion_control=motion_control)
 
+#Intake
+intake = Intake(
+    first_stage=vex.Motor(vex.Ports.PORT2, vex.GearSetting.RATIO_6_1, True),
+    second_stage=vex.Motor(vex.Ports.PORT3, vex.GearSetting.RATIO_6_1, True),
+    scoring_stage=vex.Motor(vex.Ports.PORT4, vex.GearSetting.RATIO_6_1, False))
 
-chassis.initialize(Pose(0, 0, 0))
+#Blocker
+blocker = Blocker(
+    left_wing=vex.DigitalOut(brain.three_wire_port.b),
+    right_wing=vex.DigitalOut(brain.three_wire_port.c))
+
+#Scraper
+scraper = Scraper(
+    piston=vex.DigitalOut(brain.three_wire_port.a))
+
+
+chassis.initialize(Pose(24, 48, 0))
 
 def localization_log():
     while True:
@@ -88,6 +128,7 @@ def localization_log():
         vex.wait(100, vex.MSEC)
 
 def op_control():
+    chassis.set_brake_mode(vex.BrakeType.COAST)
     while True:
         chassis.op_control()
         vex.wait(20, vex.MSEC)
@@ -111,12 +152,19 @@ def autonomous():
     chassis.move_to_pose(Pose(48, 0, 0), 100)
 
 
-brain.screen.print("Hello V5, localization starting...")
-# localization_thread = vex.Thread(chassis.localization.localization_task)
-# localization_logger = vex.Thread(localization_log)
+brain.screen.print("PRTS intializing...")
+localization_thread = vex.Thread(chassis.localization.localization_task)
+localization_logger = vex.Thread(localization_log)
 opcontrol_thread = vex.Thread(op_control)
 # err_logging = vex.Thread(log_distance_to_pt)
 
+#intake bindings
+controller.buttonR1.pressed(intake.toggle_long_goal)
+controller.buttonL1.pressed(intake.toggle_high_goal)
+controller.buttonL2.pressed(intake.toggle_low_goal)
+controller.buttonR2.pressed(blocker.toggle)
+controller.buttonA.pressed(scraper.toggle)
 
-controller.buttonB.pressed(autonomous)
+
+# controller.buttonB.pressed(autonomous)
 

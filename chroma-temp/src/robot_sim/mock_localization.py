@@ -1,14 +1,18 @@
 #Define distance sensors individually for mock purposes
 import math
 import vex 
-from constants import Field
+from constants import field
 from mcl import DistanceSensor, MCL, Lidar
 from helpers import Pose
+import random
 
 class MockDistance:
     def __init__(self, offset):
         self.offset = offset
         self.stub_sensor_instance = vex.Distance(1)
+        self.close_range_noise = 0.5 #raw inches
+        self.close_range_max = 8 #inches
+        self.long_range_noise_percent = 0.05 #percent of distance
     
     def get_pose(self, robot_pose):
         sensor_x = robot_pose.x + self.offset.x * math.cos(math.radians(robot_pose.heading)) - self.offset.y * math.sin(math.radians(robot_pose.heading))
@@ -17,6 +21,12 @@ class MockDistance:
         # Calculate sensor's global heading (robot heading + sensor angle offset)
         sensor_heading = robot_pose.heading + self.offset.heading
         return Pose(sensor_x, sensor_y, sensor_heading)
+
+    def _get_noisy_return(self, distance):
+        if distance < self.close_range_max:
+            return distance + self.close_range_noise * (random.random() - 0.5)
+        else:
+            return distance + distance * self.long_range_noise_percent * (random.random() - 0.5)
 
     def _get_distance_to_wall(self, robot_pose):
         """
@@ -41,9 +51,9 @@ class MockDistance:
         
         distances = []
         
-        # Distance to right boundary (x = Field.WIDTH.value)
+        # Distance to right boundary (x = field.WIDTH.value)
         if math.cos(heading_rad) > 0:  # Pointing towards positive x
-            dist_to_right = (Field.WIDTH.value - sensor_x) / math.cos(heading_rad)
+            dist_to_right = (field.WIDTH - sensor_x) / math.cos(heading_rad)
             if dist_to_right > 0:
                 distances.append(dist_to_right)
         
@@ -53,9 +63,9 @@ class MockDistance:
             if dist_to_left > 0:
                 distances.append(dist_to_left)
         
-        # Distance to top boundary (y = Field.HEIGHT.value)
+        # Distance to top boundary (y = field.HEIGHT.value)
         if math.sin(heading_rad) > 0:  # Pointing towards positive y
-            dist_to_top = (Field.HEIGHT.value - sensor_y) / math.sin(heading_rad)
+            dist_to_top = (field.HEIGHT - sensor_y) / math.sin(heading_rad)
             if dist_to_top > 0:
                 distances.append(dist_to_top)
         
@@ -67,7 +77,7 @@ class MockDistance:
         
         # Return the minimum distance (closest boundary)
         if distances:
-            return min(distances)
+            return self._get_noisy_return(min(distances))
         else:
             # If no valid distances (edge case), return a large number
             return float('inf')
@@ -88,7 +98,6 @@ class MockLocalization:
     def __init__(self, mock_distance_sensors, starting_pose):
         self.mock_sensors = mock_distance_sensors  # List of MockDistance objects
         self.true_pose = Pose(starting_pose.x, starting_pose.y, starting_pose.heading)  # Create a copy
-        self.previous_pose = Pose(starting_pose.x, starting_pose.y, starting_pose.heading)  # Create a copy
         self.delta_pose = Pose(0, 0, 0)
 
         # Create DistanceSensor objects for MCL
@@ -105,10 +114,10 @@ class MockLocalization:
             sensor.update_stub_sensor(robot_pose)
 
     
-    def localization_loop(self):
+    def localization_loop(self, true_pose, previous_pose):
         """Main localization loop - updates sensors, particles, and resamples"""
         # Update sensor readings based on true pose
-        self.update_stub_sensors(self.true_pose)
+        self.update_stub_sensors(true_pose)
         
         # Update MCL sensor distances from vex sensors
         for sensor in self.distance_sensors:
@@ -118,19 +127,17 @@ class MockLocalization:
         self.lidar.update_sensor_offsets(self.mcl.average_pose)
         
         # Calculate pose change since last loop based on TRUE robot movement
-        delta_pose = self.true_pose - self.previous_pose
+        delta_pose = true_pose - previous_pose
         if delta_pose.x != 0 or delta_pose.y != 0:
             print(f"Delta pose: x={delta_pose.x:.2f}, y={delta_pose.y:.2f}, heading={delta_pose.heading:.2f}")
             self.delta_pose = delta_pose
 
         # Update particles with motion model and sensor data
-        self.mcl.update_particles(delta_pose)
+        self.mcl.update_particles(delta_pose, self.true_pose.heading)
         
         # Resample particles based on weights
-        self.mcl.resample()
+        self.mcl.resample(self.true_pose.heading)
 
-        # Store current TRUE pose for next iteration
-        self.previous_pose = Pose(self.true_pose.x, self.true_pose.y, self.true_pose.heading)
             
 
 

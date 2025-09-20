@@ -1,6 +1,6 @@
 import pygame
 import math
-from constants import Field
+from constants import field
 from helpers import Pose
 
 '''
@@ -15,15 +15,15 @@ class Render:
     def __init__(self):
         pygame.init()
         self.scale = 5
-        self.scaled_width = Field.WIDTH.value * self.scale
-        self.scaled_height = Field.HEIGHT.value * self.scale
+        self.scaled_width = field.WIDTH * self.scale
+        self.scaled_height = field.HEIGHT * self.scale
         self.screen = pygame.display.set_mode((self.scaled_width, self.scaled_height))
         self.clock = pygame.time.Clock()
         
     
     def convert_to_pygame_pose(self, pose):
         #Convert pose to bottom left origin
-        return Pose(pose.x * self.scale, (Field.HEIGHT.value - pose.y) * self.scale, -math.radians(pose.heading))
+        return Pose(pose.x * self.scale, (field.HEIGHT - pose.y) * self.scale, -math.radians(pose.heading))
     
     def render_distance_ray(self, sensor_pose, distance, color):
         sensor_heading_radians = math.radians(sensor_pose.heading)
