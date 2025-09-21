@@ -23,16 +23,18 @@ class Localization:
             self.odometry.reset_encoders()
 
     def localization_task(self):
+        localization_benchmark_timer = vex.Timer()
         previous_theta = self.pose.heading
         while True:
             current_theta = self.imu.heading()
             odom_gain = self.odometry.get_global_frame_gain_vector(previous_theta, current_theta)
-
             self.mcl.update_particles(Pose(odom_gain.x, odom_gain.y, 0), current_theta)
+            start_time = localization_benchmark_timer.time(vex.MSEC)
             self.mcl.resample(current_theta)
-
+            end_time = localization_benchmark_timer.time(vex.MSEC)  
+               
             self.pose = self.mcl.get_average_pose()
             previous_theta = current_theta
-            
-            vex.wait(10, vex.MSEC)
+       
+            print('time: ' + str(end_time - start_time))
         
