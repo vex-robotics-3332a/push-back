@@ -9,7 +9,7 @@ class Imu:
         return self.inertial.installed()
     
     def set_heading(self, theta):
-        self.inertial.set_heading(theta)
+        self.inertial.set_heading(360 - theta)
 
     def set_rotation(self, theta):
         self.inertial.set_rotation(theta)

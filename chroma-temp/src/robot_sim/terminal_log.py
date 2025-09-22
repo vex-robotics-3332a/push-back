@@ -7,7 +7,7 @@ def clear_terminal():
         _ = os.system('clear') #type: ignore
 
 def calculate_weight_diversity(particles):
-    particle_weights = [particle.weight for particle in particles]
+    particle_weights = [particle[2] for particle in particles]
     average = sum(particle_weights) / len(particle_weights)
     total_deviation = 0
     for weight in particle_weights:

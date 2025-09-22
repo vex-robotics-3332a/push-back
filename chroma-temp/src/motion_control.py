@@ -30,7 +30,7 @@ class PID:
 
         power_change = output_power - self.previous_power
         if abs(power_change) > self.slew:
-            print("Slew limit hit")
+            # print("Slew limit hit")
             if power_change > 0:
                 output_power = self.previous_power + self.slew
             else:
@@ -67,9 +67,12 @@ class MotionControl:
     def get_signed_distance(self, starting_pose, desired_pose):
         distance = math.sqrt((desired_pose.x - starting_pose.x)**2 + (desired_pose.y - starting_pose.y)**2)
 
-        line_angle = math.degrees(math.atan2(desired_pose.y - starting_pose.y, desired_pose.x - starting_pose.x))
+        line_angle = convert_to_360(math.degrees(math.atan2(desired_pose.y - starting_pose.y, desired_pose.x - starting_pose.x)))
+
         heading_error = angle_difference(starting_pose.heading, line_angle)
         if abs(heading_error) > 90:
+            # print("Starting pose theta: " + str(starting_pose.heading))
+            # print("Triggered reverse, theta: " + str(heading_error))
             distance *= -1
         
         return distance
@@ -80,7 +83,7 @@ class MotionControl:
         self.angular_pid.reset()
     
     def get_angular_power(self, max_speed, current_angle, desired_angle):
-        error = desired_angle - current_angle
+        error = angle_difference(current_angle, desired_angle)
         angular_speed = self.angular_pid.get_change(error)
         if angular_speed > max_speed:
             angular_speed = max_speed
@@ -94,6 +97,9 @@ class MotionControl:
         horizontal_error = math.tan(math.radians(delta_heading)) * linear_error * -1
         linear_vel = self.linear_pid.get_change(linear_error)
         horizontal_vel = self.horizontal_pid.get_change(horizontal_error)
+        # print("Linear error: " + str(linear_error))
+        # print("Horizontal error: " + str(horizontal_error))
+
         if linear_vel > max_speed:
             linear_vel = max_speed
 

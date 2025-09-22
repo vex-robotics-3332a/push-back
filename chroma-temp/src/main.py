@@ -19,6 +19,7 @@ from hal.drivetrain import DriveWrapper
 from chassis import Chassis
 import math
 from helpers import angle_difference
+from gui import GUI, InfoBox
 
 #subsystems
 from subsystems.intake import Intake
@@ -29,7 +30,7 @@ from subsystems.scraper import Scraper
 # configuration
 brain=vex.Brain()
 controller=vex.Controller()
-
+gui = GUI(brain)
 #Drivewrapper setup
 
 left_motor_a = vex.Motor(vex.Ports.PORT12, vex.GearSetting.RATIO_6_1, True)
@@ -88,9 +89,9 @@ mcl = MCL(lidar, Pose(0, 0, 0))
 localization = Localization(odometry=odometry, imu=imu, mcl=mcl)
 
 #motion control
-linear_pid = PID(5, 0.001, 10, 20)
+linear_pid = PID(3, 0.15, 0, 5)
 horizontal_pid = PID(2, 0, 0)
-angular_pid = PID(2, 0, 10)
+angular_pid = PID(0.59, 0.0005, 0)
 
 motion_control = MotionControl(
     localization=localization, 
@@ -120,7 +121,7 @@ scraper = Scraper(
     piston=vex.DigitalOut(brain.three_wire_port.a))
 
 
-chassis.initialize(Pose(24, 48, 0))
+# chassis.initialize(Pose(24, 48, 0))
 
 def localization_log():
     while True:
@@ -160,16 +161,45 @@ def log_mcl_info():
         previous_theta = current_theta
         vex.wait(20, vex.MSEC)
 
-def autonomous():
-    chassis.move_to_pose(Pose(48, 0, 0), 100)
+gui.add_to_render(InfoBox("X", (0, 1), lambda: chassis.get_pose().x, gui), "posex")
+gui.add_to_render(InfoBox("Y", (0, 2), lambda: chassis.get_pose().y, gui), "posey")
+gui.add_to_render(InfoBox("Heading", (0, 3), lambda: chassis.get_pose().heading, gui), "poseheading")
 
-
-brain.screen.print("PRTS intializing...")
-localization_thread = vex.Thread(chassis.localization.localization_task)
-# localization_logger = vex.Thread(localization_log)
+localization_logger = vex.Thread(localization_log)
+render_thread = vex.Thread(gui.render_task)
 # mcl_logger = vex.Thread(log_mcl_info)
 opcontrol_thread = vex.Thread(op_control)
 # err_logging = vex.Thread(log_distance_to_pt)
+
+chassis.initialize(Pose(15.5, 55.5, 270))
+chassis.start_localization()
+chassis.set_brake_mode(vex.BrakeType.HOLD)
+
+def skills():
+    opcontrol_thread.stop()
+    
+
+    chassis.move_to_pose(Pose(30, 24, 0), 100)
+    scraper.toggle()
+    intake.score_long_goal()
+    chassis.turn_to_heading(180, 100)
+    chassis.move_to_pose(Pose(11, 24, 180), 100, 3000)
+    intake.stop_intake()
+    
+
+    
+
+def autonomous():
+    #TEST AUTONOMOUS!!!
+
+    opcontrol_thread.stop()
+    chassis.initialize(Pose(0, 0, 0))
+    chassis.start_only_odometry()
+    chassis.set_brake_mode(vex.BrakeType.HOLD)
+    chassis.move_to_pose(Pose(48, 12, 0), 100)
+    # chassis.turn_to_heading(90, 100)
+
+
 
 #intake bindings
 controller.buttonR1.pressed(intake.toggle_long_goal)
@@ -177,6 +207,9 @@ controller.buttonL1.pressed(intake.toggle_high_goal)
 controller.buttonL2.pressed(intake.toggle_low_goal)
 controller.buttonR2.pressed(blocker.toggle)
 controller.buttonA.pressed(scraper.toggle)
+
+#debug
+controller.buttonB.pressed(skills)
 
 
 # controller.buttonB.pressed(autonomous)
