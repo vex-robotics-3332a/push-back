@@ -133,8 +133,8 @@ class MockLocalization:
             self.delta_pose = delta_pose
 
         # Update particles with motion model and sensor data
-        # if delta_pose.x != 0 or delta_pose.y != 0:
-        self.mcl.update_particles(delta_pose, self.true_pose.heading)
+        if delta_pose.x != 0 or delta_pose.y != 0:
+            self.mcl.update_particles(delta_pose, self.true_pose.heading)
         
         # Resample particles based on weights
         self.mcl.resample(self.true_pose.heading)

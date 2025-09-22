@@ -47,7 +47,7 @@ def main():
         render.render_true_pose(localization.true_pose)
         render.render_average_pose(localization.mcl.average_pose)
 
-        #TODO: new function, just testing rn
+        #TODO: new functioawn, just testing rn
         render_distance_sensor_rays()
 
         previous_pose = localization.true_pose

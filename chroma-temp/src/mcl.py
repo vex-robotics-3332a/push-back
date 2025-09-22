@@ -6,11 +6,11 @@ import random
 import vex
 
 GAUSSIAN_FACTOR = 1
-GAUSSIAN_STDEV = 20  # Tighter likelihood for faster convergence
-XY_NOISE = 0.3
+GAUSSIAN_STDEV = 5  # Tighter likelihood for faster convergence
+XY_NOISE = 0.15
 PARTICLE_AMOUNT = 500
 
-MAX_ERROR = 60
+MAX_ERROR = 6
 INVALID_DISTANCE = 0
 MIN_VALID_DISTANCE = 2  # inches
 MAX_VALID_DISTANCE = 90  # inches (sensor realistic max; below field size)
@@ -265,5 +265,4 @@ class MCL:
             new_particles.append((noisy_x, noisy_y, 1.0 / PARTICLE_AMOUNT))
         self.particles = new_particles
         self.average_pose = Pose(new_pose.x, new_pose.y, new_pose.heading)
-        
         
