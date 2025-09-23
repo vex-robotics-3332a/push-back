@@ -85,8 +85,9 @@ class MotionControl:
     def get_angular_power(self, max_speed, current_angle, desired_angle):
         error = angle_difference(current_angle, desired_angle)
         angular_speed = self.angular_pid.get_change(error)
-        if angular_speed > max_speed:
-            angular_speed = max_speed
+        if abs(angular_speed) > max_speed:
+            angular_speed = max_speed * angular_speed/abs(angular_speed)
+
 
         return angular_speed
     
@@ -100,8 +101,8 @@ class MotionControl:
         # print("Linear error: " + str(linear_error))
         # print("Horizontal error: " + str(horizontal_error))
 
-        if linear_vel > max_speed:
-            linear_vel = max_speed
+        if abs(linear_vel) > max_speed:
+            linear_vel = max_speed * linear_vel/abs(linear_vel)
 
         return CartesianVector(linear_vel, horizontal_vel)
         

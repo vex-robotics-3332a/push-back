@@ -9,7 +9,7 @@ from vex import INCHES
 GAUSSIAN_FACTOR = 1
 GAUSSIAN_STDEV = 10  # Tighter likelihood for faster convergence
 XY_NOISE = 0.3
-PARTICLE_AMOUNT = 300
+PARTICLE_AMOUNT = 100
 
 MAX_ERROR = 6
 INVALID_DISTANCE = 0
@@ -183,8 +183,9 @@ class MCL:
         new_particles = []
         for _ in range(PARTICLE_AMOUNT):
             # Add random noise to starting position
-            noisy_x = new_pose.x + XY_NOISE * 10 * (random.random() - 0.5)  # Larger initial spread
-            noisy_y = new_pose.y + XY_NOISE * 10 * (random.random() - 0.5)
-            self.particles.append(Particle(Pose(noisy_x, noisy_y, new_pose.heading)))
+            noisy_x = new_pose.x + XY_NOISE * 2 * (random.random() - 0.5)  # Larger initial spread
+            noisy_y = new_pose.y + XY_NOISE * 2 * (random.random() - 0.5)
+            new_particles.append(Particle(Pose(noisy_x, noisy_y, new_pose.heading)))
+        self.particles = new_particles
         self.average_pose = Pose(new_pose.x, new_pose.y, new_pose.heading)
         

@@ -91,7 +91,7 @@ localization = Localization(odometry=odometry, imu=imu, mcl=mcl)
 #motion control
 linear_pid = PID(3, 0.15, 0, 5)
 horizontal_pid = PID(2, 0, 0)
-angular_pid = PID(0.59, 0.0005, 0)
+angular_pid = PID(0.7, 0.002, 20)
 
 motion_control = MotionControl(
     localization=localization, 
@@ -167,10 +167,9 @@ gui.add_to_render(InfoBox("Heading", (0, 3), lambda: chassis.get_pose().heading,
 
 
 brain.screen.print("PRTS intializing...")
-localization_thread = vex.Thread(chassis.localization.localization_task)
 localization_logger = vex.Thread(localization_log)
 # mcl_logger = vex.Thread(log_mcl_info)
-# opcontrol_thread = vex.Thread(op_control)
+opcontrol_thread = vex.Thread(op_control)
 # err_logging = vex.Thread(log_distance_to_pt)
 
 chassis.initialize(Pose(15.5, 55.5, 270))
@@ -178,15 +177,18 @@ chassis.start_localization()
 chassis.set_brake_mode(vex.BrakeType.HOLD)
 
 def skills():
-    # opcontrol_thread.stop()
+    opcontrol_thread.stop()
     
 
-    chassis.move_to_pose(Pose(30, 24, 0), 100)
+    chassis.move_to_pose(Pose(30, 27, 0), 100)
     scraper.toggle()
     intake.score_long_goal()
     chassis.turn_to_heading(180, 100)
-    chassis.move_to_pose(Pose(11, 24, 180), 100, 3000)
+    chassis.move_to_pose(Pose(11, 24, 180), 50, 4000)
+    chassis.drive_for_time(20, 6000)
     intake.stop_intake()
+    chassis.move_to_pose((30, 24, 0), 100)
+    
     
 
     
@@ -194,12 +196,12 @@ def skills():
 def autonomous():
     #TEST AUTONOMOUS!!!
 
-    # opcontrol_thread.stop()
+    opcontrol_thread.stop()
     chassis.initialize(Pose(0, 0, 0))
     chassis.start_only_odometry()
     chassis.set_brake_mode(vex.BrakeType.HOLD)
-    chassis.move_to_pose(Pose(48, 12, 0), 100)
-    # chassis.turn_to_heading(90, 100)
+    # chassis.move_to_pose(Pose(48, 12, 0), 100)
+    chassis.turn_to_heading(180, 100)
 
 
 

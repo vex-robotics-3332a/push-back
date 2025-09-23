@@ -11,7 +11,7 @@ class Chassis:
         self.motion_control = motion_control
         self.localization_task_started = False
         self.linear_early_exit_range = 1.5
-        self.angular_early_exit_range = 1
+        self.angular_early_exit_range = 2
         self.angular_clamp_distance = 5
     
     def get_pose(self):
@@ -60,11 +60,21 @@ class Chassis:
         error = angle_difference(self.localization.pose.heading, heading)
         while abs(error) > self.angular_early_exit_range:
             error = angle_difference(self.localization.pose.heading, heading)
+            # print("Error: " + str(error))
             angular_speed = self.motion_control.get_angular_power(speed, self.localization.pose.heading, heading)
             self.drive_wrapper.spin_left(-angular_speed)
             self.drive_wrapper.spin_right(angular_speed)
             vex.wait(10, vex.MSEC)
         print('Turn to heading complete')
+        self.drive_wrapper.stop_left()
+        self.drive_wrapper.stop_right()
+    
+    def drive_for_time(self, speed, time):
+        time_timer = vex.Timer()
+        self.drive_wrapper.spin_left(speed)
+        self.drive_wrapper.spin_right(speed)
+        while time_timer.time(vex.MSEC) < time:
+            vex.wait(10, vex.MSEC)
         self.drive_wrapper.stop_left()
         self.drive_wrapper.stop_right()
     
