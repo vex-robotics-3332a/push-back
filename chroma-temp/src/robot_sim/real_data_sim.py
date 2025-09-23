@@ -119,7 +119,7 @@ def main():
         # Render
         render.clear()
         render.render_field()
-        render.render_weighted_particles(mcl.particles)
+        render.render_particles(mcl.particles)
         render.render_average_pose(mcl.get_average_pose())
 
         # Draw distance rays using current values if we have any

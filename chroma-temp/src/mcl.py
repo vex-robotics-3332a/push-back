@@ -11,7 +11,7 @@ GAUSSIAN_STDEV = 10  # Tighter likelihood for faster convergence
 XY_NOISE = 0.3
 PARTICLE_AMOUNT = 100
 
-MAX_ERROR = 6
+MAX_ERROR = 10
 INVALID_DISTANCE = 0
 MIN_VALID_DISTANCE = 2  # inches
 MAX_VALID_DISTANCE = 90  # inches (sensor realistic max; below field size)

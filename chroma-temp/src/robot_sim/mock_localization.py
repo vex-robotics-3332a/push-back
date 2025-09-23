@@ -3,6 +3,7 @@ import math
 import vex 
 from constants import field
 from mcl import DistanceSensor, MCL, Lidar
+from mcl2 import MCL as MCL2
 from helpers import Pose
 import random
 
@@ -10,9 +11,9 @@ class MockDistance:
     def __init__(self, offset):
         self.offset = offset
         self.stub_sensor_instance = vex.Distance(1)
-        self.close_range_noise = 0.5 #raw inches
+        self.close_range_noise = 0 #raw inches
         self.close_range_max = 8 #inches
-        self.long_range_noise_percent = 0.05 #percent of distance
+        self.long_range_noise_percent = 0 #percent of distance
     
     def get_pose(self, robot_pose):
         sensor_x = robot_pose.x + self.offset.x * math.cos(math.radians(robot_pose.heading)) - self.offset.y * math.sin(math.radians(robot_pose.heading))
@@ -107,6 +108,7 @@ class MockLocalization:
         self.lidar = Lidar(self.distance_sensors)
 
         self.mcl: MCL = MCL(self.lidar, starting_pose)
+        self.mcl2: MCL2 = MCL2(self.lidar, starting_pose)
     
     def update_stub_sensors(self, robot_pose):
         """Update all mock sensors with current robot pose"""
@@ -138,6 +140,18 @@ class MockLocalization:
         
         # Resample particles based on weights
         self.mcl.resample(self.true_pose.heading)
+    
+    def rewrite_localization_loop(self, true_pose, previous_pose):
+        """Rewrite localization loop to use new MCL2"""
+        self.update_stub_sensors(true_pose)
+        for sensor in self.distance_sensors:
+            sensor.update()
+        
+        delta_pose = true_pose - previous_pose
+        if delta_pose.x != 0 or delta_pose.y != 0:
+            print(f"Delta pose: x={delta_pose.x:.2f}, y={delta_pose.y:.2f}, heading={delta_pose.heading:.2f}")
+
+        self.mcl2.update(delta_pose, self.true_pose.heading)
 
             
 

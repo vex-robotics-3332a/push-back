@@ -84,20 +84,13 @@ class Render:
         
         return (red, green, blue)
     
-    def render_weighted_particles(self, particles):
+    def render_particles(self, particles):
         if not particles:
             return
-        
-        # Calculate weight statistics
-        weights = [particle.weight for particle in particles]
-        average_weight = sum(weights) / len(weights)
-        max_weight = max(weights)
-        min_weight = min(weights)
-        
         # Render each particle with heatmap color
         for particle in particles:
-            color = self.get_heatmap_color(particle.weight, average_weight, max_weight, min_weight)
-            self.render_particle(particle.pose, color)
+            color = (255, 255, 0)
+            self.render_particle(Pose(particle[0], particle[1], 0), color)
     
     def render_true_pose(self, robot_pose):
         self.render_particle(robot_pose, (255, 0, 0))

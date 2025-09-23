@@ -38,14 +38,14 @@ def main():
         localization.true_pose = move_true_pose(localization.true_pose)
         localization.true_pose = kidnap_true_pose(events, render.scale, localization.true_pose)
         running = check_quit_event(events)
-        localization.localization_loop(localization.true_pose, previous_pose)
+        localization.rewrite_localization_loop(localization.true_pose, previous_pose)
 
         render.render_field()
 
         # Render particles with heatmap colors based on weights
-        render.render_weighted_particles(localization.mcl.particles)
+        render.render_particles(localization.mcl2.particles)
         render.render_true_pose(localization.true_pose)
-        render.render_average_pose(localization.mcl.average_pose)
+        render.render_average_pose(localization.mcl2.average_pose)
 
         #TODO: new functioawn, just testing rn
         render_distance_sensor_rays()
