@@ -50,17 +50,10 @@ class Render:
     def render_field(self):
         pygame.draw.rect(self.screen, (255, 255, 255), (0, 0, self.scaled_width, self.scaled_height), 2)
 
-    def render_particle(self, particle_or_pose, color):
-        # Supports Pose or flattened (x, y, weight) tuple/list
-        if isinstance(particle_or_pose, (tuple, list)):
-            x = particle_or_pose[0]
-            y = particle_or_pose[1]
-            converted_pose = self.convert_to_pygame_pose(Pose(x, y, 0))
-            pygame.draw.circle(self.screen, color, (converted_pose.x, converted_pose.y), 4)
-            return
-        converted_pose = self.convert_to_pygame_pose(particle_or_pose)
+    def render_particle(self, particle_pose, color):
+        converted_pose = self.convert_to_pygame_pose(particle_pose)
         pygame.draw.circle(self.screen, color, (converted_pose.x, converted_pose.y), 4)
-        self.draw_heading_indicator(particle_or_pose, color)
+        self.draw_heading_indicator(particle_pose, color)
     
     def get_heatmap_color(self, particle_weight, average_weight, max_weight, min_weight):
         """
@@ -96,23 +89,15 @@ class Render:
             return
         
         # Calculate weight statistics
-        if isinstance(particles[0], (tuple, list)):
-            weights = [p[2] for p in particles]
-        else:
-            weights = [particle.weight for particle in particles]
+        weights = [particle.weight for particle in particles]
         average_weight = sum(weights) / len(weights)
         max_weight = max(weights)
         min_weight = min(weights)
         
         # Render each particle with heatmap color
-        if isinstance(particles[0], (tuple, list)):
-            for x, y, w in particles:
-                color = self.get_heatmap_color(w, average_weight, max_weight, min_weight)
-                self.render_particle((x, y, w), color)
-        else:
-            for particle in particles:
-                color = self.get_heatmap_color(particle.weight, average_weight, max_weight, min_weight)
-                self.render_particle(particle.pose, color)
+        for particle in particles:
+            color = self.get_heatmap_color(particle.weight, average_weight, max_weight, min_weight)
+            self.render_particle(particle.pose, color)
     
     def render_true_pose(self, robot_pose):
         self.render_particle(robot_pose, (255, 0, 0))

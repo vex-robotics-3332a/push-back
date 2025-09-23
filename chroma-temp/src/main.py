@@ -151,10 +151,10 @@ def log_distance_to_pt():
 
 def log_mcl_info():
     previous_theta = imu.heading()
-    update_thread = vex.Thread(mcl.lidar.update_thread)
     while True:
         current_theta = imu.heading()
         odom_gain = odometry.get_global_frame_gain_vector(previous_theta, current_theta)
+        lidar.update()
         distances = mcl.lidar.get_distances()
         print("{distances: " + str(distances) + ", odom_gain: " + str({"x": odom_gain.x, "y": odom_gain.y}) + ", imu_heading: " + str(imu.heading()) + "}")
 
@@ -165,15 +165,16 @@ gui.add_to_render(InfoBox("X", (0, 1), lambda: chassis.get_pose().x, gui), "pose
 gui.add_to_render(InfoBox("Y", (0, 2), lambda: chassis.get_pose().y, gui), "posey")
 gui.add_to_render(InfoBox("Heading", (0, 3), lambda: chassis.get_pose().heading, gui), "poseheading")
 
-# localization_logger = vex.Thread(localization_log)
-# render_thread = vex.Thread(gui.render_task)
+
+brain.screen.print("PRTS intializing...")
+localization_thread = vex.Thread(chassis.localization.localization_task)
+localization_logger = vex.Thread(localization_log)
 # mcl_logger = vex.Thread(log_mcl_info)
 # opcontrol_thread = vex.Thread(op_control)
 # err_logging = vex.Thread(log_distance_to_pt)
 
-# chassis.initialize(Pose(15.5, 55.5, 270))
-# chassis.start_localization()
-localization.mcl_benchmark_task()
+chassis.initialize(Pose(15.5, 55.5, 270))
+chassis.start_localization()
 chassis.set_brake_mode(vex.BrakeType.HOLD)
 
 def skills():
