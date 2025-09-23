@@ -165,18 +165,19 @@ gui.add_to_render(InfoBox("X", (0, 1), lambda: chassis.get_pose().x, gui), "pose
 gui.add_to_render(InfoBox("Y", (0, 2), lambda: chassis.get_pose().y, gui), "posey")
 gui.add_to_render(InfoBox("Heading", (0, 3), lambda: chassis.get_pose().heading, gui), "poseheading")
 
-localization_logger = vex.Thread(localization_log)
-render_thread = vex.Thread(gui.render_task)
+# localization_logger = vex.Thread(localization_log)
+# render_thread = vex.Thread(gui.render_task)
 # mcl_logger = vex.Thread(log_mcl_info)
-opcontrol_thread = vex.Thread(op_control)
+# opcontrol_thread = vex.Thread(op_control)
 # err_logging = vex.Thread(log_distance_to_pt)
 
-chassis.initialize(Pose(15.5, 55.5, 270))
-chassis.start_localization()
+# chassis.initialize(Pose(15.5, 55.5, 270))
+# chassis.start_localization()
+localization.mcl_benchmark_task()
 chassis.set_brake_mode(vex.BrakeType.HOLD)
 
 def skills():
-    opcontrol_thread.stop()
+    # opcontrol_thread.stop()
     
 
     chassis.move_to_pose(Pose(30, 24, 0), 100)
@@ -192,7 +193,7 @@ def skills():
 def autonomous():
     #TEST AUTONOMOUS!!!
 
-    opcontrol_thread.stop()
+    # opcontrol_thread.stop()
     chassis.initialize(Pose(0, 0, 0))
     chassis.start_only_odometry()
     chassis.set_brake_mode(vex.BrakeType.HOLD)

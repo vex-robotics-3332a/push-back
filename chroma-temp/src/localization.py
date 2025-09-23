@@ -1,8 +1,9 @@
 from odom import TrackingWheels, TrackingWheel
 from hal.imu import Imu
 from helpers import Pose, angle_difference
-from mcl import MCL
+from mcl import MCL, get_particle_weight, gaussian
 import vex
+import math
 
 
 class Localization:
@@ -57,12 +58,13 @@ class Localization:
             gain = current_odom - previous_odom
             
             start_time = mcl_timer.time(vex.MSEC)
-            if gain.x > self.min_gain or gain.y > self.min_gain:
-                self.mcl.update_particles(Pose(gain.x, gain.y, 0), self.imu.heading())
+            # if gain.x > self.min_gain or gain.y > self.min_gain:
+            self.mcl.update_particles(Pose(gain.x, gain.y, 0), self.imu.heading())
             self.mcl.resample(self.imu.heading())
             end_time = mcl_timer.time(vex.MSEC)
             
             rem = loop_time - (end_time - start_time)
+            print("MCL time: " + str(end_time - start_time) + "ms")
             if rem > 0:
                 # vex.wait(rem, vex.MSEC)
                 pass
@@ -71,7 +73,38 @@ class Localization:
             previous_odom = current_odom
 
 
+    def mcl_benchmark_task(self):
+        print('MCL benchmarking...')
+        benchmark_timer = vex.Timer()
+        total_time = 0
+        for _ in range(300):
+            sensor_pose_info = []
+            eps = 1e-6
+            for sensor_pose_offset in self.mcl.lidar.get_sensor_pose_offsets():
+            #since ALL particles share the same heading, we precalculate all the trigonometry
+                sin = math.sin(math.radians(sensor_pose_offset.heading))
+                cos = math.cos(math.radians(sensor_pose_offset.heading))
+                inv_sin = (1.0 / sin) if abs(sin) > eps else None
+                inv_cos = (1.0 / cos) if abs(cos) > eps else None
+                distance = 1
+                # Filter clearly invalid/out-of-range sensor readings
+                sensor_pose_info.append((sin, cos, inv_sin, inv_cos, sensor_pose_offset.x, sensor_pose_offset.y, distance))
+            end_time = benchmark_timer.time(vex.MSEC)
 
+            start_time = benchmark_timer.time(vex.MSEC)
+            get_particle_weight((0, 0), sensor_pose_info)
+            end_time = benchmark_timer.time(vex.MSEC)
+
+            total_time += end_time - start_time
+        print('Particle weight total time: ' + str(total_time) + 'ms')
+
+        for _ in range(300):
+            start_time = benchmark_timer.time(vex.MSEC)
+            for _ in range(4):
+                gaussian(1)
+            end_time = benchmark_timer.time(vex.MSEC)
+            total_time += end_time - start_time
+        print('Gaussian total time: ' + str(total_time) + 'ms')
 
     def start_only_odometry(self):
         self.is_running_only_odometry = True

@@ -6,9 +6,9 @@ import random
 import vex
 
 GAUSSIAN_FACTOR = 1
-GAUSSIAN_STDEV = 5  # Tighter likelihood for faster convergence
-XY_NOISE = 0.15
-PARTICLE_AMOUNT = 500
+GAUSSIAN_STDEV = 10  # Tighter likelihood for faster convergence
+XY_NOISE = 0.3
+PARTICLE_AMOUNT = 300
 
 MAX_ERROR = 6
 INVALID_DISTANCE = 0
@@ -18,10 +18,9 @@ MAX_VALID_DISTANCE = 90  # inches (sensor realistic max; below field size)
 # Precompute Gaussian constants to avoid repeated work in hot loop
 GAUSSIAN_K = 1.0 / (2.0 * GAUSSIAN_STDEV * GAUSSIAN_STDEV)
 GAUSSIAN_NORM = GAUSSIAN_FACTOR / (GAUSSIAN_STDEV * math.sqrt(2.0 * math.pi))
-
+EXP = math.exp
 def gaussian(x):
-    # Retained for compatibility; hot loop uses GAUSSIAN_NORM/GAUSSIAN_K directly
-    return GAUSSIAN_NORM * math.exp(-GAUSSIAN_K * x * x)
+    return GAUSSIAN_NORM * EXP(-GAUSSIAN_K * x * x)
 
 class DistanceSensor:
     def __init__(self, sensor, pose_offset):
@@ -72,64 +71,63 @@ class Lidar:
         
 #changing to a flattened particle structure:
 #(x, y, weight)
-
-def get_distance_error(particle, sin, cos, inv_sin, inv_cos, off_x, off_y, actual_distance):
-    # Compute sensor global position once
-    x = off_x + particle[0]
-    y = off_y + particle[1]
-
-    # Local bindings for speed
-    WIDTH = field.WIDTH
-    HEIGHT = field.HEIGHT
-    INF = 1e18
-    eps = 1e-6
-
-    # Distance to vertical boundaries along ray using reciprocals when available
-    if cos > eps:
-        tx = (WIDTH - x) * (inv_cos if inv_cos is not None else 1.0 / cos)
-    elif cos < -eps:
-        tx = (0.0 - x) * (inv_cos if inv_cos is not None else 1.0 / cos)
-    else:
-        tx = INF
-
-    # Distance to horizontal boundaries along ray using reciprocals when available
-    if sin > eps:
-        ty = (HEIGHT - y) * (inv_sin if inv_sin is not None else 1.0 / sin)
-    elif sin < -eps:
-        ty = (0.0 - y) * (inv_sin if inv_sin is not None else 1.0 / sin)
-    else:
-        ty = INF
-
-    # Only consider forward intersections
-    if tx <= 0.0:
-        tx = INF
-    if ty <= 0.0:
-        ty = INF
-
-    # Choose nearest boundary intersection
-    predicted_distance = tx if tx < ty else ty
-
-    # Absolute error to actual sensor reading (branchy abs)
-    err = predicted_distance - actual_distance
-    return -err if err < 0.0 else err
+    
     
 def update_delta_noise(particle, pose_gain):
     dx = pose_gain.x + XY_NOISE * 2 * (random.random() - 0.5)
     dy = pose_gain.y + XY_NOISE * 2 * (random.random() - 0.5)
-    return (particle[0] + dx, particle[1] + dy, particle[2])
+    return (particle[0] + dx, particle[1] + dy)
 
-def update_weight(particle, sensor_pose_info):
+def get_particle_weight(particle, sensor_pose_info):
     # Reset weight to base value before updating
     w = 1.0
     for sin, cos, inv_sin, inv_cos, off_x, off_y, actual_distance in sensor_pose_info:
-        if actual_distance == INVALID_DISTANCE:
-            continue
-        error = get_distance_error(particle, sin, cos, inv_sin, inv_cos, off_x, off_y, actual_distance)
-        if error > MAX_ERROR:
-            w *= 0.001
+        # if actual_distance == INVALID_DISTANCE:
+        #     continue
+
+        x = off_x + particle[0]
+        y = off_y + particle[1]
+
+        # Local bindings for speed
+        WIDTH = field.WIDTH
+        HEIGHT = field.HEIGHT
+        INF = 1e18
+        eps = 1e-6
+
+        # Distance to vertical boundaries along ray using reciprocals when available
+        if cos > eps:
+            tx = (WIDTH - x) * (inv_cos if inv_cos is not None else 1.0 / cos)
+        elif cos < -eps:
+            tx = (0.0 - x) * (inv_cos if inv_cos is not None else 1.0 / cos)
         else:
-            w *= gaussian(error)
-    return (particle[0], particle[1], w)
+            tx = INF
+
+        # Distance to horizontal boundaries along ray using reciprocals when available
+        if sin > eps:
+            ty = (HEIGHT - y) * (inv_sin if inv_sin is not None else 1.0 / sin)
+        elif sin < -eps:
+            ty = (0.0 - y) * (inv_sin if inv_sin is not None else 1.0 / sin)
+        else:
+            ty = INF
+
+        # Only consider forward intersections
+        if tx <= 0.0:
+            tx = INF
+        if ty <= 0.0:
+            ty = INF
+
+        # Choose nearest boundary intersection
+        predicted_distance = tx if tx < ty else ty
+
+        # Absolute error to actual sensor reading (branchy abs)
+        distance_error = abs(predicted_distance - actual_distance)
+        #testing speed
+        # if distance_error > MAX_ERROR:
+        #     w *= 0.001
+        # else:
+        w *= gaussian(distance_error)
+        
+    return w
 
 class MCL:
     def __init__(self, lidar: Lidar, starting_pose: Pose):
@@ -139,6 +137,7 @@ class MCL:
         self.average_pose = Pose(starting_pose.x, starting_pose.y, starting_pose.heading)
         self.update_starting_pose(starting_pose)
         self.benchmark_timer = vex.Timer()
+        self.weights = [0.0] * PARTICLE_AMOUNT
 
         self.ess = 0
     
@@ -146,6 +145,8 @@ class MCL:
         # start_time = self.benchmark_timer.time(vex.MSEC)
         
         # Update sensor mounting offsets based on current IMU heading
+        
+
         self.lidar.update_sensor_offsets(Pose(0, 0, imu_heading))
         distances = self.lidar.get_distances()
         sensor_pose_offsets = self.lidar.get_sensor_pose_offsets()
@@ -153,6 +154,8 @@ class MCL:
         
         #precomputations for speed
         eps = 1e-6
+
+        
         for sensor_pose_offset, actual_distance in zip(sensor_pose_offsets, distances):
             #since ALL particles share the same heading, we precalculate all the trigonometry
             sin = math.sin(math.radians(sensor_pose_offset.heading + imu_heading))
@@ -170,20 +173,27 @@ class MCL:
                 filtered_distance = actual_distance
             sensor_pose_info.append((sin, cos, inv_sin, inv_cos, sensor_pose_offset.x, sensor_pose_offset.y, filtered_distance))
         
+
         # Compute ESS with unnormalized weights in a numerically stable way
         sum_weights = 0.0
         sum_weights_squared = 0.0
+
         
-        for index, particle in enumerate(self.particles):
+        for index in range(PARTICLE_AMOUNT):
+            particle = self.particles[index]
             particle = update_delta_noise(particle, pose_gain)
             # Calculate sensor poses for this specific particle
-            particle = update_weight(particle, sensor_pose_info)
-            w = particle[2]
+            
+            particle_weight = get_particle_weight(particle, sensor_pose_info)
+            
             self.particles[index] = particle
-            sum_weights += w
-            sum_weights_squared += w * w
-
+            self.weights[index] = particle_weight
+            sum_weights += particle_weight
+            sum_weights_squared += particle_weight * particle_weight
+        
+ 
         self.ess = (sum_weights * sum_weights) / sum_weights_squared if sum_weights_squared > 0.0 else 0.0
+        return self.weights
         # end_time = self.benchmark_timer.time(vex.MSEC)
         # print('time: ' + str(end_time - start_time))
 
@@ -197,7 +207,7 @@ class MCL:
         return cumu_weight_list
 
     def _get_sample_offset(self, weights):
-        #Treat the resampling process as a spinner wit  h the same amount of arms as particles. Then spin it once.
+        #Treat the resampling process as a spinner with the same amount of arms as particles. Then spin it once.
         random_slice_offset = random.random() / PARTICLE_AMOUNT
         #random slice to offset by ~1 low weight particle worth of slice space
         weight_sum = sum(weights)
@@ -205,29 +215,29 @@ class MCL:
     
     def resample(self, imu_heading):
         threshold = 0.5 * PARTICLE_AMOUNT
-        weights = [particle[2] for particle in self.particles]
-        weight_sum = sum(weights)
+        weight_sum = sum(self.weights)
 
         # If particle set is healthy, just compute weighted average pose
-        if self.ess > threshold or weight_sum == 0:
-            if weight_sum > 0:
-                x_average = 0.0
-                y_average = 0.0
-                for particle, w in zip(self.particles, weights):
-                    x_average += particle[0] * w
-                    y_average += particle[1] * w
-                x_average /= weight_sum
-                y_average /= weight_sum
-            else:
-                # Fallback to equal-weight average if all weights are zero
-                x_average = sum(p[0] for p in self.particles) / PARTICLE_AMOUNT
-                y_average = sum(p[1] for p in self.particles) / PARTICLE_AMOUNT
-            self.average_pose = Pose(x_average, y_average, imu_heading)
-            return
+        # if self.ess > threshold or weight_sum == 0:
+        #     print("Resampling with ESS > threshold or weight_sum == 0")
+        #     if weight_sum > 0:
+        #         x_average = 0.0
+        #         y_average = 0.0
+        #         for particle, w in zip(self.particles, weights):
+        #             x_average += particle[0] * w
+        #             y_average += particle[1] * w
+        #         x_average /= weight_sum
+        #         y_average /= weight_sum
+        #     else:
+        #         # Fallback to equal-weight average if all weights are zero
+        #         x_average = sum(p[0] for p in self.particles) / PARTICLE_AMOUNT
+        #         y_average = sum(p[1] for p in self.particles) / PARTICLE_AMOUNT
+        #     self.average_pose = Pose(x_average, y_average, imu_heading)
+        #     return
 
         # Otherwise, perform systematic resampling
         random_slice_offset = random.random() / PARTICLE_AMOUNT
-        cumu_weights = self._get_cumu_weight_list(weights)
+        cumu_weights = self._get_cumu_weight_list(self.weights)
 
 
         new_particles = []
@@ -241,11 +251,10 @@ class MCL:
             while cumu_weights[index] < line_offset and index < PARTICLE_AMOUNT - 1:
                 index += 1
             chosen_particle = self.particles[index]
-            clone = (chosen_particle[0], chosen_particle[1], 1.0 / PARTICLE_AMOUNT)
+            clone = (chosen_particle[0], chosen_particle[1])
             new_particles.append(clone)
             x_average += chosen_particle[0]
             y_average += chosen_particle[1]
-        # end_time = self.benchmark_timer.time(vex.MSEC)
         self.particles = new_particles
 
         x_average /= PARTICLE_AMOUNT
@@ -262,7 +271,7 @@ class MCL:
             # Add random noise to starting position
             noisy_x = new_pose.x + XY_NOISE * 10 * (random.random() - 0.5)  # Larger initial spread
             noisy_y = new_pose.y + XY_NOISE * 10 * (random.random() - 0.5)
-            new_particles.append((noisy_x, noisy_y, 1.0 / PARTICLE_AMOUNT))
+            new_particles.append((noisy_x, noisy_y))
         self.particles = new_particles
         self.average_pose = Pose(new_pose.x, new_pose.y, new_pose.heading)
         
