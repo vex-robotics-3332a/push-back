@@ -6,11 +6,11 @@ import random
 from vex import INCHES
 
 GAUSSIAN_FACTOR = 1
-GAUSSIAN_STDEV = 6  # lower -> stricter weighting
+GAUSSIAN_STDEV = 10  # lower -> stricter weighting
 XY_NOISE = 0.3
 PARTICLE_AMOUNT = 100
 
-MAX_ERROR = 6
+MAX_ERROR = 100
 INVALID_DISTANCE = 0
 MIN_VALID_DISTANCE = 2  # inches
 MAX_VALID_DISTANCE = 90 # inches; beyond max sensor range
@@ -18,53 +18,51 @@ MAX_VALID_DISTANCE = 90 # inches; beyond max sensor range
 def gaussian(x):
     return GAUSSIAN_FACTOR * math.exp(-0.5 * (x / GAUSSIAN_STDEV) ** 2) / (GAUSSIAN_STDEV * math.sqrt(2 * math.pi))
 
-class DistanceSensor:
+class Heading:
+    def __init__(self, theta: float):
+        self.cos = math.cos(math.radians(theta))
+        self.sin = math.sin(math.radians(theta))
+        self.theta = theta
+    
+    def update_theta(self, theta):
+        self.cos = math.cos(math.radians(theta))
+        self.sin = math.sin(math.radians(theta))
+        self.theta = theta
+
+class Sensor:
     def __init__(self, sensor, pose_offset):
         self.pose_offset = pose_offset
-        self.global_pose_offset = pose_offset
+        self.relative_pose = pose_offset
         self.sensor = sensor
         self.distance = 0
+        self.heading = Heading(pose_offset.heading)
 
-    def update(self):
-        self.distance = self.sensor.object_distance(INCHES) 
-    
-    def update_pose_offset(self, particle_heading):
+    def update(self, theta, robot_sin, robot_cos):
+        # pass theta in as IMU heading
+        self.distance = self.sensor.object_distance(INCHES)
+        # Include the sensor's own mounting offset in heading
+        self.heading.update_theta(theta + self.pose_offset.heading)
+
         sensor_vector = CartesianVector(self.pose_offset.x, self.pose_offset.y)
-        sensor_vector = sensor_vector.rotate(particle_heading)
-
-        # Offset of sensor in the global frame
-        # Since theta isn't varied, we can just add the offset to each particle
-        # instead of running the same calculation for each particle
-        self.global_pose_offset = Pose(
-            sensor_vector.x, 
-            sensor_vector.y, 
-            self.pose_offset.heading
-        )
+        sensor_vector = sensor_vector.light_rotate(robot_sin, robot_cos)
+        self.relative_pose = Pose(sensor_vector.x, sensor_vector.y, self.pose_offset.heading)
     
-class Lidar:
-    def __init__(self, distance_sensors: list[DistanceSensor]) -> None:
-        self.distance_sensors = distance_sensors
-    
-    def update_sensor_offsets(self, robot_pose):
-        for sensor in self.distance_sensors:
-            sensor.update_pose_offset(robot_pose.heading)
-    
-    def get_distances(self):
-        return [sensor.distance for sensor in self.distance_sensors]
-    
-    def get_sensor_poses(self, particle_pose):
-        return [sensor.global_pose_offset + particle_pose for sensor in self.distance_sensors]
-
-    def get_sensor_pose_offsets(self):
-        return [sensor.global_pose_offset for sensor in self.distance_sensors]
+class SensorManager:
+    def __init__(self, sensors: list[Sensor], imu) -> None:
+        self.sensors = sensors
+        self.imu = imu
+        self.theta = 0
     
     def update(self):
-        for sensor in self.distance_sensors:
-            sensor.update()
+        robot_sin = math.sin(math.radians(self.theta))
+        robot_cos = math.cos(math.radians(self.theta))
+        for sensor in self.sensors:
+            self.theta = self.imu.heading()
+            sensor.update(self.theta, robot_sin, robot_cos)
 
 class MCL:
-    def __init__(self, lidar, starting_pose):
-        self.lidar = lidar
+    def __init__(self, sensor_manager, starting_pose):
+        self.sensor_manager = sensor_manager
         self.particles = [(starting_pose.x, starting_pose.y) for _ in range(PARTICLE_AMOUNT)]
         self.average_pose = Pose(starting_pose.x, starting_pose.y, starting_pose.heading)
 
@@ -75,46 +73,49 @@ class MCL:
             y = particle[1] + delta_pose.y + XY_NOISE * 2 * (random.random() - 0.5)
             self.particles[index] = (x, y)
 
-    
-
-    def precompute_sensor_poses(self):
-        self.lidar.update_sensor_offsets(self.average_pose)
-        sensor_sin = []
-        sensor_cos = []
-        sensor_pose_offsets = self.lidar.get_sensor_pose_offsets()
-        sensor_distances = self.lidar.get_distances()
-        for sensor_pose_offset in sensor_pose_offsets:
-            sensor_sin.append(math.sin(math.radians(sensor_pose_offset.heading + self.average_pose.heading)))
-            sensor_cos.append(math.cos(math.radians(sensor_pose_offset.heading + self.average_pose.heading)))
-        return sensor_sin, sensor_cos, sensor_pose_offsets, sensor_distances
-
-    def get_weight(self, particle, sensor_info):
-        weight = 1
-        for sensor_sin, sensor_cos, sensor_pose_offset, distance in zip(sensor_info[0], sensor_info[1], sensor_info[2], sensor_info[3]):
-            sin_sign = 1 - 2 * (sensor_sin < 0)
-            cos_sign = 1 - 2 * (sensor_cos < 0)
-            sensor_x, sensor_y, = sensor_pose_offset.x + particle[0], sensor_pose_offset.y + particle[1]
+    def get_weight(self, particle):
+        weight = 1.0
+        for sensor in self.sensor_manager.sensors:
+            # Gate invalid readings
+            # if (
+            #     sensor.distance == INVALID_DISTANCE
+            #     or sensor.distance < MIN_VALID_DISTANCE
+            #     or sensor.distance > MAX_VALID_DISTANCE
+            # ):
+            #     continue
 
             FIELD_WIDTH = field.WIDTH
             FIELD_HEIGHT = field.HEIGHT
+            x, y = particle[0] + sensor.relative_pose.x, particle[1] + sensor.relative_pose.y
 
-            if sensor_cos != 0:
-                x_dist = abs(FIELD_WIDTH - sensor_x)/sensor_cos if cos_sign == 1 else sensor_x/sensor_cos
+            if sensor.heading.cos != 0:
+                x_dist = abs((FIELD_WIDTH - x)/sensor.heading.cos if sensor.heading.cos > 0 else x/sensor.heading.cos)
             else:
-                x_dist = FIELD_WIDTH - sensor_x
+                x_dist = FIELD_WIDTH - x
 
-            if sensor_sin != 0:
-                y_dist = abs(FIELD_HEIGHT - sensor_y)/sensor_sin if sin_sign == 1 else sensor_y/sensor_sin
+            if sensor.heading.sin != 0:
+                y_dist = abs((FIELD_HEIGHT - y)/sensor.heading.sin if sensor.heading.sin > 0 else y/sensor.heading.sin)
             else:
-                y_dist = FIELD_HEIGHT - sensor_y
+                y_dist = FIELD_HEIGHT - y
 
-            error = abs(min(x_dist, y_dist) - distance)
+            error = abs(min(x_dist, y_dist) - sensor.distance)
             if error > MAX_ERROR:
                 weight *= 0.001
             else:
                 weight *= gaussian(error)
+            
+        # print("weight: ", weight)
+            
         return weight
-    
+
+    def _get_cumu_weight_list(self, weights):
+        cumu_weight_list = []
+        current_sum = 0
+        for weight in weights:
+            current_sum += weight
+            cumu_weight_list.append(current_sum)
+        return cumu_weight_list
+
     def _get_sample_offset(self, weights):
         #Treat the resampling process as a spinner with the same amount of arms as particles. Then spin it once.
         random_slice_offset = random.random() / PARTICLE_AMOUNT
@@ -122,20 +123,19 @@ class MCL:
         weight_sum = sum(weights)
         return [(random_slice_offset + i / PARTICLE_AMOUNT) * weight_sum for i in range(PARTICLE_AMOUNT)]
 
-    def update(self, pose_gain, heading):
+    def update(self, pose_gain):
         self.update_delta(pose_gain)
+        self.sensor_manager.update()
         weights = []
         total_weight = 0
-
-        sensor_info = self.precompute_sensor_poses()
         
         for particle in self.particles:
-            weight = self.get_weight(particle, sensor_info)
+            weight = self.get_weight(particle)
             weights.append(weight)
             total_weight += weight
 
         line_offsets = self._get_sample_offset(weights)
-        cumu_weights = weights[0] if weights else 0
+        cumu_weights = self._get_cumu_weight_list(weights)
 
         new_particles = []
         x_average = 0
@@ -143,9 +143,8 @@ class MCL:
         index = 0
 
         for line_offset in line_offsets:
-            while line_offset > cumu_weights and index < len(weights) - 1:
+            while line_offset > cumu_weights[index]:
                 index += 1
-                cumu_weights += weights[index]
             chosen_particle = self.particles[index]
             new_particles.append(chosen_particle)
             x_average += chosen_particle[0]
@@ -153,4 +152,11 @@ class MCL:
         self.particles = new_particles     
         x_average /= PARTICLE_AMOUNT
         y_average /= PARTICLE_AMOUNT
-        self.average_pose = Pose(x_average, y_average, heading)
+        self.average_pose = Pose(x_average, y_average, self.sensor_manager.theta)
+
+
+        #FOR HEATMAP
+        return weights
+    
+    def get_average_pose(self):
+        return self.average_pose

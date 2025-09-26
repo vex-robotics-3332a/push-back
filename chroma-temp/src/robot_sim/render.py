@@ -55,7 +55,7 @@ class Render:
         pygame.draw.circle(self.screen, color, (converted_pose.x, converted_pose.y), 4)
         self.draw_heading_indicator(particle_pose, color)
     
-    def get_heatmap_color(self, particle_weight, average_weight, max_weight, min_weight):
+    def get_heatmap_color(self, particle_weight, max_weight, min_weight):
         """
         Generate a color based on particle weight relative to weight range.
         Returns RGB color tuple where:
@@ -63,6 +63,7 @@ class Render:
         - High weights (maximum) = Yellow (255, 255, 0)
         Higher weight particles are yellow and more visible.
         """
+
         if max_weight == min_weight:
             # All weights are equal, return neutral color
             return (128, 128, 128)
@@ -84,12 +85,12 @@ class Render:
         
         return (red, green, blue)
     
-    def render_particles(self, particles):
+    def render_particles_with_heatmap(self, particles, weights):
         if not particles:
             return
         # Render each particle with heatmap color
-        for particle in particles:
-            color = (255, 255, 0)
+        for index, particle in enumerate(particles):
+            color = self.get_heatmap_color(weights[index],max(weights), min(weights))
             self.render_particle(Pose(particle[0], particle[1], 0), color)
     
     def render_true_pose(self, robot_pose):

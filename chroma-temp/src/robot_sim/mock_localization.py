@@ -2,10 +2,19 @@
 import math
 import vex 
 from constants import field
-from mcl import DistanceSensor, MCL, Lidar
-from mcl2 import MCL as MCL2
+from mcl2 import MCL, SensorManager, Sensor
 from helpers import Pose
 import random
+
+class MockIMU:
+    def __init__(self):
+        self.theta = 0
+    
+    def heading(self):
+        return self.theta
+    
+    def set_heading(self, heading):
+        self.theta = heading
 
 class MockDistance:
     def __init__(self, offset):
@@ -90,7 +99,7 @@ class MockDistance:
     def create_distance_sensor(self):
         #Create DistanceSensor instance for MCL
         #Returns a DistanceSensor that uses our vex.Distance sensor
-        return DistanceSensor(self.stub_sensor_instance, self.offset)
+        return Sensor(self.stub_sensor_instance, self.offset)
 
     
     
@@ -105,10 +114,10 @@ class MockLocalization:
         self.distance_sensors = [sensor.create_distance_sensor() for sensor in self.mock_sensors]
         
         # Create Lidar object that MCL expects
-        self.lidar = Lidar(self.distance_sensors)
+        self.lidar = SensorManager(self.distance_sensors, MockIMU())
 
         self.mcl: MCL = MCL(self.lidar, starting_pose)
-        self.mcl2: MCL2 = MCL2(self.lidar, starting_pose)
+        self.weights = []
     
     def update_stub_sensors(self, robot_pose):
         """Update all mock sensors with current robot pose"""
@@ -123,10 +132,11 @@ class MockLocalization:
         
         # Update MCL sensor distances from vex sensors
         for sensor in self.distance_sensors:
-            sensor.update()
+            sensor.update(true_pose.heading)
         
         # Update sensor pose offsets based on current average pose
-        self.lidar.update_sensor_offsets(self.mcl.average_pose)
+        self.lidar.imu.set_heading(true_pose.heading)
+        self.lidar.update(self.mcl.average_pose.heading)
         
         # Calculate pose change since last loop based on TRUE robot movement
         delta_pose = true_pose - previous_pose
@@ -143,15 +153,19 @@ class MockLocalization:
     
     def rewrite_localization_loop(self, true_pose, previous_pose):
         """Rewrite localization loop to use new MCL2"""
+        robot_sin = math.sin(math.radians(true_pose.heading))
+        robot_cos = math.cos(math.radians(true_pose.heading))
+        self.lidar.imu.set_heading(true_pose.heading)
+        self.lidar.update()
         self.update_stub_sensors(true_pose)
         for sensor in self.distance_sensors:
-            sensor.update()
+            sensor.update(true_pose.heading, robot_sin, robot_cos)
+
         
         delta_pose = true_pose - previous_pose
-        if delta_pose.x != 0 or delta_pose.y != 0:
-            print(f"Delta pose: x={delta_pose.x:.2f}, y={delta_pose.y:.2f}, heading={delta_pose.heading:.2f}")
-
-        self.mcl2.update(delta_pose, self.true_pose.heading)
+        self.weights = self.mcl.update(delta_pose)
+        
+        
 
             
 

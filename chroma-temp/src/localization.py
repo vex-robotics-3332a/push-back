@@ -59,6 +59,20 @@ class Localization:
             self.pose = self.mcl.get_average_pose()
             self.pose.heading = imu_heading
             vex.wait(10, vex.MSEC)
+    
+    def mcl2_task(self):
+        previous_odom_pose = self.odom_pose
+        while True:
+            current_odom_pose = self.odom_pose
+            delta_odom_pose = current_odom_pose - previous_odom_pose
+            previous_odom_pose = current_odom_pose
+            imu_heading = self.imu.heading()
+        
+            self.mcl.update(delta_odom_pose)
+
+            self.pose = self.mcl.get_average_pose()
+            self.pose.heading = imu_heading
+            vex.wait(10, vex.MSEC)
         
     def start(self):
         self.is_running_only_odometry = False

@@ -43,15 +43,14 @@ def main():
         render.render_field()
 
         # Render particles with heatmap colors based on weights
-        render.render_particles(localization.mcl2.particles)
+        render.render_particles_with_heatmap(localization.mcl.particles, localization.weights)
+
         render.render_true_pose(localization.true_pose)
-        render.render_average_pose(localization.mcl2.average_pose)
+        render.render_average_pose(localization.mcl.average_pose)
 
         #TODO: new functioawn, just testing rn
         render_distance_sensor_rays()
-
         previous_pose = localization.true_pose
-        print(previous_pose)
             
 
     
@@ -59,7 +58,7 @@ def main():
         render.tick()
         end_time = time.time()
         time_taken = end_time - start_time
-        log_info(localization.mcl.average_pose, localization.true_pose, localization.delta_pose, calculate_weight_diversity(localization.mcl.particles), time_taken)
+        # log_info(localization.mcl.average_pose, localization.true_pose, localization.delta_pose, 0, time_taken)
 
 
 

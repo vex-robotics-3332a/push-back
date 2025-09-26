@@ -23,6 +23,9 @@ class CartesianVector:
     def __str__(self):
         return "CartesianVector(x=" + str(round(self.x, 2)) + ", y=" + str(round(self.y, 2)) + ")"
     
+    def light_rotate(self, sin, cos):
+        return CartesianVector(self.x * cos - self.y * sin, self.x * sin + self.y * cos)
+
     def rotate(self, theta):
         return CartesianVector(self.x * math.cos(math.radians(theta)) - self.y * math.sin(math.radians(theta)), self.x * math.sin(math.radians(theta)) + self.y * math.cos(math.radians(theta)))
     
@@ -54,7 +57,7 @@ class PolarVector:
     
     def rotate(self, theta):
         return PolarVector(self.magnitude, self.theta + theta)
-    
+
     def to_cartesian(self):
         return CartesianVector(self.magnitude * math.cos(math.radians(self.theta)), self.magnitude * math.sin(math.radians(self.theta)))
 

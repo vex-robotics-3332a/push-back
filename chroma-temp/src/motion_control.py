@@ -88,7 +88,6 @@ class MotionControl:
         if abs(angular_speed) > max_speed:
             angular_speed = max_speed * angular_speed/abs(angular_speed)
 
-
         return angular_speed
     
     def get_linear_motion(self, max_speed, current_pose, desired_pose):

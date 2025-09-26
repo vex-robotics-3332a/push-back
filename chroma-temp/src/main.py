@@ -53,14 +53,10 @@ drivetrain = DriveWrapper(
 #Localization setup configuration
 imu = Imu(vex.Inertial(vex.Ports.PORT1))
 
-drivetrain_tracker = DriveTracker(
-    motors=(left_motor_a, left_motor_b, left_motor_c, right_motor_a, right_motor_b, right_motor_c),
-    gear_ratio=36/48)
-
 linear_tracker = TrackingWheel(
-    encoder=drivetrain_tracker,
-    wheel_diameter=2.75,
-    offset=0)
+    encoder=vex.Rotation(vex.Ports.PORT6),
+    wheel_diameter=2,
+    offset=3/8)
 
 
 # linear_tracking_wheel = TrackingWheel(
@@ -89,7 +85,7 @@ mcl = MCL(lidar, Pose(0, 0, 0))
 localization = Localization(odometry=odometry, imu=imu, mcl=mcl)
 
 #motion control
-linear_pid = PID(3, 0.15, 0, 5)
+linear_pid = PID(2.5, 0.15, 0, 5)
 horizontal_pid = PID(2, 0, 0)
 angular_pid = PID(0.7, 0.002, 20)
 
@@ -165,43 +161,74 @@ gui.add_to_render(InfoBox("X", (0, 1), lambda: chassis.get_pose().x, gui), "pose
 gui.add_to_render(InfoBox("Y", (0, 2), lambda: chassis.get_pose().y, gui), "posey")
 gui.add_to_render(InfoBox("Heading", (0, 3), lambda: chassis.get_pose().heading, gui), "poseheading")
 
-
-brain.screen.print("PRTS intializing...")
 localization_logger = vex.Thread(localization_log)
 # mcl_logger = vex.Thread(log_mcl_info)
 opcontrol_thread = vex.Thread(op_control)
 # err_logging = vex.Thread(log_distance_to_pt)
 
-chassis.initialize(Pose(15.5, 55.5, 270))
-chassis.start_localization()
-chassis.set_brake_mode(vex.BrakeType.HOLD)
+class AutoMacros:
+    def left_7_long_goal(self):
+        chassis.initialize(Pose(21 + 3/8, 55, 0))
+        chassis.start_only_odometry()
+        chassis.set_brake_mode(vex.BrakeType.HOLD)
 
-def skills():
-    opcontrol_thread.stop()
+        intake.score_long_goal()
+        chassis.move_to_pose(Pose(40, 48, 0), 100, in_motion_chain=True)
+        chassis.move_to_pose(Pose(48, 45, 0), 40)
+        chassis.turn_to_heading(225, 100)
+        chassis.move_to_pose(Pose(30, 28, 0), 100)
+        scraper.toggle()
+        chassis.move_to_pose(Pose(15, 24, 180), 50, 3000)
+        chassis.drive_for_time(10, 1500)
+        intake.stop_intake()
+        blocker.extend()
+        vex.wait(1000, vex.MSEC)
+        chassis.move_to_pose(Pose(45, 26, 0), 100, timeout=1200)
+        intake.score_long_goal()
     
+    def right_7_long_goal(self):
+        #reflect over y=72
+        chassis.initialize(Pose(21 + 3/8, 89, 0))
+        chassis.start_only_odometry()
+        chassis.set_brake_mode(vex.BrakeType.HOLD)
 
-    chassis.move_to_pose(Pose(30, 27, 0), 100)
-    scraper.toggle()
-    intake.score_long_goal()
-    chassis.turn_to_heading(180, 100)
-    chassis.move_to_pose(Pose(11, 24, 180), 50, 4000)
-    chassis.drive_for_time(20, 6000)
-    intake.stop_intake()
-    chassis.move_to_pose((30, 24, 0), 100)
+        intake.score_long_goal()
+        chassis.move_to_pose(Pose(40, 96, 0), 100, in_motion_chain=True)
+        chassis.move_to_pose(Pose(48, 98, 0), 40)
+        chassis.turn_to_heading(135, 100)
+        chassis.move_to_pose(Pose(30, 115, 0), 100)
+        scraper.toggle()
+        chassis.move_to_pose(Pose(15, 117, 180), 50, 3000)
+        chassis.drive_for_time(10, 1500)
+        intake.stop_intake()
+        blocker.extend()
+        vex.wait(1000, vex.MSEC)
+        chassis.move_to_pose(Pose(45, 118, 0), 100, timeout=1200)
+        intake.score_long_goal()
+
+    def skills(self):
+        chassis.initialize(Pose(15.5, 55.5, 270))
+        chassis.start_localization()
+        chassis.set_brake_mode(vex.BrakeType.HOLD)
+
+        chassis.move_to_pose(Pose(30, 27, 0), 100)
+        scraper.toggle()
+        intake.score_long_goal()
+        chassis.turn_to_heading(180, 100)
+        chassis.move_to_pose(Pose(11, 24, 180), 50, 4000)
+        chassis.drive_for_time(15, 6000)
+        intake.stop_intake()
+        chassis.move_to_pose(Pose(45, 26, 0), 100, timeout=1200)
+
+autoMacro = AutoMacros()
     
     
 
     
 
 def autonomous():
-    #TEST AUTONOMOUS!!!
-
     opcontrol_thread.stop()
-    chassis.initialize(Pose(0, 0, 0))
-    chassis.start_only_odometry()
-    chassis.set_brake_mode(vex.BrakeType.HOLD)
-    # chassis.move_to_pose(Pose(48, 12, 0), 100)
-    chassis.turn_to_heading(180, 100)
+    autoMacro.skills()
 
 
 
@@ -213,7 +240,7 @@ controller.buttonR2.pressed(blocker.toggle)
 controller.buttonA.pressed(scraper.toggle)
 
 #debug
-controller.buttonB.pressed(skills)
+controller.buttonB.pressed(autonomous)
 
 
 # controller.buttonB.pressed(autonomous)

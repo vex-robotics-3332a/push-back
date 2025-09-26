@@ -78,7 +78,7 @@ class Chassis:
         self.drive_wrapper.stop_left()
         self.drive_wrapper.stop_right()
     
-    def move_to_pose(self, desired_pose, speed, timeout=1e16):
+    def move_to_pose(self, desired_pose, speed, timeout=1e16, in_motion_chain=False):
         timeout_timer = vex.Timer()
         self.motion_control.reset_pid()
         robot_pose = self.localization.pose
@@ -101,9 +101,10 @@ class Chassis:
                 horizontal_speed = 0
             self.drive_wrapper.spin_left(linear_speed - horizontal_speed)
             self.drive_wrapper.spin_right(linear_speed + horizontal_speed)
-            vex.wait(10, vex.MSEC)    
-        self.drive_wrapper.stop_left()
-        self.drive_wrapper.stop_right()
+            vex.wait(10, vex.MSEC)
+        if not in_motion_chain:
+            self.drive_wrapper.stop_left()
+            self.drive_wrapper.stop_right()
         
         
         
