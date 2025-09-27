@@ -2,7 +2,7 @@
 import math
 import vex 
 from constants import field
-from mcl2 import MCL, SensorManager, Sensor
+from mcl2 import MCL, SensorManager, DistanceSensor
 from helpers import Pose
 import random
 
@@ -72,7 +72,7 @@ class MockDistance:
             dist_to_left = -sensor_x / math.cos(heading_rad)
             if dist_to_left > 0:
                 distances.append(dist_to_left)
-        
+            
         # Distance to top boundary (y = field.HEIGHT.value)
         if math.sin(heading_rad) > 0:  # Pointing towards positive y
             dist_to_top = (field.HEIGHT - sensor_y) / math.sin(heading_rad)
@@ -99,7 +99,7 @@ class MockDistance:
     def create_distance_sensor(self):
         #Create DistanceSensor instance for MCL
         #Returns a DistanceSensor that uses our vex.Distance sensor
-        return Sensor(self.stub_sensor_instance, self.offset)
+        return DistanceSensor(self.stub_sensor_instance, self.offset)
 
     
     

@@ -2,13 +2,14 @@ from helpers import CartesianVector, Pose
 from constants import field
 import math
 import random
+import array as arr
 
 from vex import INCHES
 
 GAUSSIAN_FACTOR = 1
 GAUSSIAN_STDEV = 10  # lower -> stricter weighting
 XY_NOISE = 0.3
-PARTICLE_AMOUNT = 100
+PARTICLE_AMOUNT = 75
 
 MAX_ERROR = 100
 INVALID_DISTANCE = 0
@@ -29,7 +30,7 @@ class Heading:
         self.sin = math.sin(math.radians(theta))
         self.theta = theta
 
-class Sensor:
+class DistanceSensor:
     def __init__(self, sensor, pose_offset):
         self.pose_offset = pose_offset
         self.relative_pose = pose_offset
@@ -46,18 +47,23 @@ class Sensor:
         sensor_vector = CartesianVector(self.pose_offset.x, self.pose_offset.y)
         sensor_vector = sensor_vector.light_rotate(robot_sin, robot_cos)
         self.relative_pose = Pose(sensor_vector.x, sensor_vector.y, self.pose_offset.heading)
+        
+# Back-compat alias used by simulator mocks
+class Sensor(DistanceSensor):
+    pass
     
 class SensorManager:
-    def __init__(self, sensors: list[Sensor], imu) -> None:
+    def __init__(self, sensors, imu) -> None:
         self.sensors = sensors
         self.imu = imu
         self.theta = 0
     
     def update(self):
+        # Read IMU once per update
+        self.theta = self.imu.heading()
         robot_sin = math.sin(math.radians(self.theta))
         robot_cos = math.cos(math.radians(self.theta))
         for sensor in self.sensors:
-            self.theta = self.imu.heading()
             sensor.update(self.theta, robot_sin, robot_cos)
 
 class MCL:
@@ -122,6 +128,10 @@ class MCL:
         #random slice to offset by ~1 low weight particle worth of slice space
         weight_sum = sum(weights)
         return [(random_slice_offset + i / PARTICLE_AMOUNT) * weight_sum for i in range(PARTICLE_AMOUNT)]
+    
+    def update_starting_pose(self, new_pose):
+        self.particles = [(new_pose.x + XY_NOISE * 2 * (random.random() - 0.5), new_pose.y + XY_NOISE * 2 * (random.random() - 0.5)) for _ in range(PARTICLE_AMOUNT)]
+        self.average_pose = Pose(new_pose.x, new_pose.y, new_pose.heading)
 
     def update(self, pose_gain):
         self.update_delta(pose_gain)

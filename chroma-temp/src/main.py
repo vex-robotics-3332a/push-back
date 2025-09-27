@@ -13,13 +13,14 @@ from odom import TrackingWheels, TrackingWheel, DriveTracker
 from localization import Localization
 from helpers import Pose
 from hal.imu import Imu
-from mcl import MCL, Lidar, DistanceSensor
+# from mcl import MCL, Lidar, DistanceSensor
+from mcl2 import MCL, SensorManager, DistanceSensor
 from motion_control import MotionControl, PID
 from hal.drivetrain import DriveWrapper
 from chassis import Chassis
 import math
 from helpers import angle_difference
-from gui import GUI, InfoBox
+from gui import GUI, InfoBox, Button
 
 #subsystems
 from subsystems.intake import Intake
@@ -72,21 +73,23 @@ linear_tracker = TrackingWheel(
 odometry = TrackingWheels(
     linear_tracker=linear_tracker)
 
-lidar = Lidar(
-    distance_sensors=[
+MCLSensorManager = SensorManager(
+    sensors=[
         DistanceSensor(sensor=vex.Distance(vex.Ports.PORT7), pose_offset=Pose(6.6, -2.7, 0)),
         DistanceSensor(sensor=vex.Distance(vex.Ports.PORT8), pose_offset=Pose(4.25, 5, 90)),
         DistanceSensor(sensor=vex.Distance(vex.Ports.PORT9), pose_offset=Pose(-3.75, -3.125, 180)),
         DistanceSensor(sensor=vex.Distance(vex.Ports.PORT10), pose_offset=Pose(4.25, -5, 270))
-        ]
+        ],
+    imu=imu
 )
-mcl = MCL(lidar, Pose(0, 0, 0))
+mcl = MCL(MCLSensorManager, Pose(0, 0, 0))
+SELECTED_AUTO_MACRO = None
 
 localization = Localization(odometry=odometry, imu=imu, mcl=mcl)
 
 #motion control
 linear_pid = PID(2.5, 0.15, 0, 5)
-horizontal_pid = PID(2, 0, 0)
+horizontal_pid = PID(2, 0, 1)
 angular_pid = PID(0.7, 0.002, 20)
 
 motion_control = MotionControl(
@@ -150,87 +153,127 @@ def log_mcl_info():
     while True:
         current_theta = imu.heading()
         odom_gain = odometry.get_global_frame_gain_vector(previous_theta, current_theta)
-        lidar.update()
-        distances = mcl.lidar.get_distances()
+        MCLSensorManager.update(current_theta)
+        distances = MCLSensorManager.get_distances()
         print("{distances: " + str(distances) + ", odom_gain: " + str({"x": odom_gain.x, "y": odom_gain.y}) + ", imu_heading: " + str(imu.heading()) + "}")
 
         previous_theta = current_theta
         vex.wait(20, vex.MSEC)
 
-gui.add_to_render(InfoBox("X", (0, 1), lambda: chassis.get_pose().x, gui), "posex")
-gui.add_to_render(InfoBox("Y", (0, 2), lambda: chassis.get_pose().y, gui), "posey")
-gui.add_to_render(InfoBox("Heading", (0, 3), lambda: chassis.get_pose().heading, gui), "poseheading")
-
-localization_logger = vex.Thread(localization_log)
+# localization_logger = vex.Thread(localization_log)
 # mcl_logger = vex.Thread(log_mcl_info)
-opcontrol_thread = vex.Thread(op_control)
 # err_logging = vex.Thread(log_distance_to_pt)
 
+
+# chassis.initialize(Pose(15.5, 55.5, 270))
+# chassis.start_localization()
+# chassis.set_brake_mode(vex.BrakeType.HOLD)
+
 class AutoMacros:
-    def left_7_long_goal(self):
+    def right_7_long_goal(self):
         chassis.initialize(Pose(21 + 3/8, 55, 0))
         chassis.start_only_odometry()
         chassis.set_brake_mode(vex.BrakeType.HOLD)
 
         intake.score_long_goal()
-        chassis.move_to_pose(Pose(40, 48, 0), 100, in_motion_chain=True)
-        chassis.move_to_pose(Pose(48, 45, 0), 40)
+        chassis.move_to_pose(Pose(39, 48, 0), 100, in_motion_chain=True)
+        chassis.move_to_pose(Pose(52, 48, 0), 40)
         chassis.turn_to_heading(225, 100)
         chassis.move_to_pose(Pose(30, 28, 0), 100)
         scraper.toggle()
         chassis.move_to_pose(Pose(15, 24, 180), 50, 3000)
-        chassis.drive_for_time(10, 1500)
+        chassis.drive_for_time(10, 400)
+        vex.wait(200, vex.MSEC)
+        chassis.drive_for_time(10, 400)
         intake.stop_intake()
         blocker.extend()
         vex.wait(1000, vex.MSEC)
         chassis.move_to_pose(Pose(45, 26, 0), 100, timeout=1200)
         intake.score_long_goal()
+        vex.wait(4000, vex.MSEC)
+        chassis.turn_to_heading(180, 100)
+        chassis.drive_for_time(40, 500)
+        blocker.retract()
+        chassis.drive_for_time(-100, 700)
+
     
-    def right_7_long_goal(self):
+    def left_7_long_goal(self):
         #reflect over y=72
         chassis.initialize(Pose(21 + 3/8, 89, 0))
         chassis.start_only_odometry()
         chassis.set_brake_mode(vex.BrakeType.HOLD)
 
         intake.score_long_goal()
-        chassis.move_to_pose(Pose(40, 96, 0), 100, in_motion_chain=True)
-        chassis.move_to_pose(Pose(48, 98, 0), 40)
+        chassis.move_to_pose(Pose(39, 96, 0), 100, in_motion_chain=True)
+        chassis.move_to_pose(Pose(52, 98, 0), 40)
         chassis.turn_to_heading(135, 100)
-        chassis.move_to_pose(Pose(30, 115, 0), 100)
+        chassis.move_to_pose(Pose(30, 115, 0), 100, in_motion_chain=True)
         scraper.toggle()
         chassis.move_to_pose(Pose(15, 117, 180), 50, 3000)
         chassis.drive_for_time(10, 1500)
         intake.stop_intake()
         blocker.extend()
         vex.wait(1000, vex.MSEC)
-        chassis.move_to_pose(Pose(45, 118, 0), 100, timeout=1200)
+        chassis.turn_to_heading(180, 100)
+        chassis.move_to_pose(Pose(45, 120, 0), 100, timeout=1200)
         intake.score_long_goal()
+        vex.wait(4000, vex.MSEC)
+        chassis.turn_to_heading(180, 100)
+        chassis.drive_for_time(40, 500)
+        blocker.retract()
+        chassis.drive_for_time(-100, 700)
+
 
     def skills(self):
         chassis.initialize(Pose(15.5, 55.5, 270))
         chassis.start_localization()
         chassis.set_brake_mode(vex.BrakeType.HOLD)
 
-        chassis.move_to_pose(Pose(30, 27, 0), 100)
+        chassis.move_to_pose(Pose(30, 24, 0), 50)
         scraper.toggle()
         intake.score_long_goal()
         chassis.turn_to_heading(180, 100)
-        chassis.move_to_pose(Pose(11, 24, 180), 50, 4000)
-        chassis.drive_for_time(15, 6000)
+        chassis.move_to_pose(Pose(15, 24, 180), 50, 4000)
+        chassis.drive_for_time(10, 1000)
+        vex.wait(200, vex.MSEC)
+        chassis.drive_for_time(10, 500)
         intake.stop_intake()
         chassis.move_to_pose(Pose(45, 26, 0), 100, timeout=1200)
 
-autoMacro = AutoMacros()
+class AutoSelector:
+    def __init__(self, auto_macro: AutoMacros):
+        global SELECTED_AUTO_MACRO
+        self.auto_macro = auto_macro
+        SELECTED_AUTO_MACRO = "Left 7 Long Goal"
     
+    def run_selected_auto(self):
+        global SELECTED_AUTO_MACRO
+        if SELECTED_AUTO_MACRO == "Left 7 Long Goal":
+            self.auto_macro.left_7_long_goal()
+        elif SELECTED_AUTO_MACRO == "Right 7 Long Goal":
+            self.auto_macro.right_7_long_goal()
+    
+    def select_auto(self, auto_macro):
+        global SELECTED_AUTO_MACRO
+        SELECTED_AUTO_MACRO = auto_macro
+    
+    def get_selected_auto(self):
+        return SELECTED_AUTO_MACRO
     
 
-    
+
+autoMacro = AutoMacros()
+autoSelector = AutoSelector(autoMacro)
+
+gui.add_to_render(InfoBox("X", (0, 1), lambda: chassis.get_pose().x, gui), "posex")
+gui.add_to_render(InfoBox("Y", (0, 2), lambda: chassis.get_pose().y, gui), "posey")
+gui.add_to_render(InfoBox("Heading", (0, 3), lambda: chassis.get_pose().heading, gui), "poseheading")
+gui.add_to_render(InfoBox("Selected Auto", (0, 4), lambda: autoSelector.get_selected_auto(), gui), "selected_auto")
+
+render_thread = vex.Thread(gui.render_task)
 
 def autonomous():
-    opcontrol_thread.stop()
-    autoMacro.skills()
-
-
+    autoSelector.run_selected_auto()
 
 #intake bindings
 controller.buttonR1.pressed(intake.toggle_long_goal)
@@ -238,9 +281,13 @@ controller.buttonL1.pressed(intake.toggle_high_goal)
 controller.buttonL2.pressed(intake.toggle_low_goal)
 controller.buttonR2.pressed(blocker.toggle)
 controller.buttonA.pressed(scraper.toggle)
+controller.buttonB.pressed( lambda: autoSelector.select_auto("Left 7 Long Goal"))
+controller.buttonX.pressed( lambda: autoSelector.select_auto("Right 7 Long Goal"))
+
+competition = vex.Competition(op_control, autonomous)
 
 #debug
-controller.buttonB.pressed(autonomous)
+# controller.buttonB.pressed(autonomous)
 
 
 # controller.buttonB.pressed(autonomous)

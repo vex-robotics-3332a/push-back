@@ -3,6 +3,7 @@ from hal.imu import Imu
 from helpers import Pose, angle_difference
 from mcl import MCL, get_particle_weight, gaussian
 import vex
+import gc
 import math
 
 
@@ -13,10 +14,15 @@ class Localization:
         self.pose = Pose(0, 0, 0)
         # Maintain a separate odometry-integrated pose for motion deltas
         self.odom_pose = Pose(0, 0, 0)
+        # Pose offset between what MCL thinks the robot is at and what odometry thinks the robot is at
+        # mcl_odom_offset + odom_pose = robot_pose
+        self.mcl_odom_offset = Pose(0, 0, 0)
         self.mcl = mcl
 
         self.is_running_only_odometry = False
         self.min_gain = 0.1
+
+        self.benchmark_timer = vex.Timer()
         #include lidar at some point
     
     def set_pose(self, pose):
@@ -52,26 +58,17 @@ class Localization:
             delta_odom_pose = current_odom_pose - previous_odom_pose
             previous_odom_pose = current_odom_pose
             imu_heading = self.imu.heading()
-
-            self.mcl.update_particles(delta_odom_pose, imu_heading)
-            self.mcl.resample(imu_heading)
+            gc.collect()
+            self.mcl.update(delta_odom_pose)
 
             self.pose = self.mcl.get_average_pose()
             self.pose.heading = imu_heading
             vex.wait(10, vex.MSEC)
     
-    def mcl2_task(self):
-        previous_odom_pose = self.odom_pose
+    def update_mcl_pose(self):
         while True:
-            current_odom_pose = self.odom_pose
-            delta_odom_pose = current_odom_pose - previous_odom_pose
-            previous_odom_pose = current_odom_pose
-            imu_heading = self.imu.heading()
-        
-            self.mcl.update(delta_odom_pose)
-
-            self.pose = self.mcl.get_average_pose()
-            self.pose.heading = imu_heading
+            self.pose = self.mcl_odom_offset + self.odom_pose
+            self.pose.heading = self.imu.heading()
             vex.wait(10, vex.MSEC)
         
     def start(self):
