@@ -20,6 +20,7 @@ class DriveTracker:
             motor.reset_position()
 
 class NullTracker:
+    #Blank tracker to represent no tracking in an axis (i.e no lateral wheel)
     def __init__(self):
         pass
     
@@ -40,9 +41,14 @@ class TrackingWheel:
         return self.encoder.position()/360 * self.wheel_diameter * math.pi
     
     def get_chord_length(self, start_theta, end_theta):
+        #Takes the length of the arc, the robot's start theta (or heading) and end theta, returns chord length
         try:
+            #Special angle_difference function to grab the smallest angle between two angles
+            #i.e 350 and 10 is -20, not 340
             delta_theta = angle_difference(start_theta, end_theta)
-            arc_radius = (self._get_travel() - self.previous_travel)/math.radians(delta_theta) - self.offset #accounts for wheel offset
+            #Accounts for the radius of the arc, and the wheel offset
+            arc_radius = (self._get_travel() - self.previous_travel)/math.radians(delta_theta) - self.offset
+            #Chord length formula
             chord_length = 2 * arc_radius * math.sin(math.radians(delta_theta) / 2)
         except ZeroDivisionError:
             chord_length = self._get_travel() - self.previous_travel
@@ -60,13 +66,15 @@ class TrackingWheels:
         self.horizontal_tracker = horizontal_tracker
     
     def reset_encoders(self):
+        #I really don't think i need to explain this
         if self.horizontal_tracker:
             self.horizontal_tracker.reset()
         if self.linear_tracker:
             self.linear_tracker.reset()
             
-
     def _get_local_frame_vectors(self, start_theta, end_theta):
+        #Returns two "vectors"
+
         linear_vector_magnitude = self.linear_tracker.get_chord_length(start_theta, end_theta)
         horizontal_vector_magnitude = self.horizontal_tracker.get_chord_length(start_theta, end_theta)
         local_frame_angle = average_angle(start_theta, end_theta)

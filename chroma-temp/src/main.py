@@ -89,7 +89,7 @@ localization = Localization(odometry=odometry, imu=imu, mcl=mcl)
 
 #motion control
 linear_pid = PID(2.5, 0.15, 0, 5)
-horizontal_pid = PID(2, 0, 1)
+horizontal_pid = PID(1, 0, 1, 5)
 angular_pid = PID(0.7, 0.002, 20)
 
 motion_control = MotionControl(
@@ -188,7 +188,8 @@ class AutoMacros:
         intake.stop_intake()
         blocker.extend()
         vex.wait(1000, vex.MSEC)
-        chassis.move_to_pose(Pose(45, 26, 0), 100, timeout=1200)
+        chassis.turn_to_heading(180, 100)
+        chassis.move_to_pose(Pose(60, 24, 0), 60, timeout=1400)
         intake.score_long_goal()
         vex.wait(4000, vex.MSEC)
         chassis.turn_to_heading(180, 100)
@@ -273,7 +274,15 @@ gui.add_to_render(InfoBox("Selected Auto", (0, 4), lambda: autoSelector.get_sele
 render_thread = vex.Thread(gui.render_task)
 
 def autonomous():
-    autoSelector.run_selected_auto()
+    # autoSelector.run_selected_auto()
+    #TEST AUTO (testing mpt impl err issues)
+    chassis.initialize(Pose(0, 0, 180))
+    chassis.start_only_odometry()
+    chassis.set_brake_mode(vex.BrakeType.HOLD)
+    chassis.move_to_pose(Pose(48, 48, 180), 50)
+
+
+controller.buttonDown.pressed(autonomous)
 
 #intake bindings
 controller.buttonR1.pressed(intake.toggle_long_goal)
@@ -284,6 +293,7 @@ controller.buttonA.pressed(scraper.toggle)
 controller.buttonB.pressed( lambda: autoSelector.select_auto("Left 7 Long Goal"))
 controller.buttonX.pressed( lambda: autoSelector.select_auto("Right 7 Long Goal"))
 
+#PLEASE REMEMBER TO PUT THIS BACK FOR COMP
 competition = vex.Competition(op_control, autonomous)
 
 #debug

@@ -37,7 +37,7 @@ class PID:
                 output_power = self.previous_power - self.slew
 
         self.previous_power = output_power
-        self.previous_integral = integral
+        self.previous_integral = integral/self.ki if self.ki != 0 else integral
         self.previous_error = error
         return output_power
 
@@ -96,9 +96,8 @@ class MotionControl:
         delta_heading = angle_difference(desired_heading, current_pose.heading)
         horizontal_error = math.tan(math.radians(delta_heading)) * linear_error * -1
         linear_vel = self.linear_pid.get_change(linear_error)
-        horizontal_vel = self.horizontal_pid.get_change(horizontal_error)
-        # print("Linear error: " + str(linear_error))
-        # print("Horizontal error: " + str(horizontal_error))
+        horizontal_vel_percentage = self.horizontal_pid.get_change(horizontal_error)
+        horizontal_vel = horizontal_vel_percentage/100 * max_speed
 
         if abs(linear_vel) > max_speed:
             linear_vel = max_speed * linear_vel/abs(linear_vel)

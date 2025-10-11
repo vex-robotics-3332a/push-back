@@ -95,7 +95,7 @@ class Chassis:
             error = self.motion_control.get_signed_distance(robot_pose, desired_pose)
             motion_vector = self.motion_control.get_linear_motion(speed, robot_pose, desired_pose)
             linear_speed = motion_vector.x
-            horizontal_speed = motion_vector.y
+            horizontal_speed = motion_vector.y * error_sign
 
             if abs(error) < self.angular_clamp_distance:
                 horizontal_speed = 0
