@@ -274,12 +274,12 @@ gui.add_to_render(InfoBox("Selected Auto", (0, 4), lambda: autoSelector.get_sele
 render_thread = vex.Thread(gui.render_task)
 
 def autonomous():
-    # autoSelector.run_selected_auto()
+    autoSelector.run_selected_auto()
     #TEST AUTO (testing mpt impl err issues)
-    chassis.initialize(Pose(0, 0, 180))
-    chassis.start_only_odometry()
-    chassis.set_brake_mode(vex.BrakeType.HOLD)
-    chassis.move_to_pose(Pose(48, 48, 180), 50)
+    # chassis.initialize(Pose(0, 0, 180))
+    # chassis.start_only_odometry()
+    # chassis.set_brake_mode(vex.BrakeType.HOLD)
+    # chassis.move_to_pose(Pose(48, 48, 180), 50)
 
 
 controller.buttonDown.pressed(autonomous)
