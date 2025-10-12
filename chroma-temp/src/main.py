@@ -88,9 +88,9 @@ SELECTED_AUTO_MACRO = None
 localization = Localization(odometry=odometry, imu=imu, mcl=mcl)
 
 #motion control
-linear_pid = PID(2.5, 0.15, 0, 5)
+linear_pid = PID(4, 0.0005, 0, 5)
 horizontal_pid = PID(1, 0, 1, 5)
-angular_pid = PID(0.7, 0.002, 20)
+angular_pid = PID(0.7, 0, 20)
 
 motion_control = MotionControl(
     localization=localization, 
@@ -177,11 +177,11 @@ class AutoMacros:
 
         intake.score_long_goal()
         chassis.move_to_pose(Pose(39, 48, 0), 100, in_motion_chain=True)
-        chassis.move_to_pose(Pose(52, 48, 0), 40)
+        chassis.move_to_pose(Pose(52, 48, 0), 60)
         chassis.turn_to_heading(225, 100)
         chassis.move_to_pose(Pose(30, 28, 0), 100)
         scraper.toggle()
-        chassis.move_to_pose(Pose(15, 24, 180), 50, 3000)
+        chassis.move_to_pose(Pose(15, 26, 180), 50, 3000)
         chassis.drive_for_time(10, 400)
         vex.wait(200, vex.MSEC)
         chassis.drive_for_time(10, 400)
@@ -189,12 +189,12 @@ class AutoMacros:
         blocker.extend()
         vex.wait(1000, vex.MSEC)
         chassis.turn_to_heading(180, 100)
-        chassis.move_to_pose(Pose(60, 24, 0), 60, timeout=1400)
+        chassis.move_to_pose(Pose(60, 24, 0), 100, timeout=1400)
         intake.score_long_goal()
         vex.wait(4000, vex.MSEC)
+        blocker.retract()
         chassis.turn_to_heading(180, 100)
         chassis.drive_for_time(40, 500)
-        blocker.retract()
         chassis.drive_for_time(-100, 700)
 
     
@@ -206,22 +206,22 @@ class AutoMacros:
 
         intake.score_long_goal()
         chassis.move_to_pose(Pose(39, 96, 0), 100, in_motion_chain=True)
-        chassis.move_to_pose(Pose(52, 98, 0), 40)
+        chassis.move_to_pose(Pose(52, 96, 0), 60)
         chassis.turn_to_heading(135, 100)
-        chassis.move_to_pose(Pose(30, 115, 0), 100, in_motion_chain=True)
+        chassis.move_to_pose(Pose(30, 110, 0), 100, in_motion_chain=True)
         scraper.toggle()
-        chassis.move_to_pose(Pose(15, 117, 180), 50, 3000)
+        chassis.move_to_pose(Pose(15, 112, 180), 50, 3000)
         chassis.drive_for_time(10, 1500)
         intake.stop_intake()
         blocker.extend()
         vex.wait(1000, vex.MSEC)
         chassis.turn_to_heading(180, 100)
-        chassis.move_to_pose(Pose(45, 120, 0), 100, timeout=1200)
+        chassis.move_to_pose(Pose(60, 117, 0), 100, timeout=1200)
         intake.score_long_goal()
         vex.wait(4000, vex.MSEC)
+        blocker.retract()
         chassis.turn_to_heading(180, 100)
         chassis.drive_for_time(40, 500)
-        blocker.retract()
         chassis.drive_for_time(-100, 700)
 
 
@@ -275,11 +275,11 @@ render_thread = vex.Thread(gui.render_task)
 
 def autonomous():
     autoSelector.run_selected_auto()
-    #TEST AUTO (testing mpt impl err issues)
-    # chassis.initialize(Pose(0, 0, 180))
+    # TEST AUTO (testing mpt impl err issues)
+    # chassis.initialize(Pose(0, 0, 0))
     # chassis.start_only_odometry()
     # chassis.set_brake_mode(vex.BrakeType.HOLD)
-    # chassis.move_to_pose(Pose(48, 48, 180), 50)
+    # chassis.move_to_pose(Pose(48, 0, 0), 100)
 
 
 controller.buttonDown.pressed(autonomous)

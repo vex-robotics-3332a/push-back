@@ -12,7 +12,7 @@ class Chassis:
         self.localization_task_started = False
         self.linear_early_exit_range = 1.5
         self.angular_early_exit_range = 2
-        self.angular_clamp_distance = 5
+        self.angular_clamp_distance = 7
     
     def get_pose(self):
         return self.localization.pose
