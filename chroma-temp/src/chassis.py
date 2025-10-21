@@ -1,8 +1,10 @@
+from gc import disable
 from localization import Localization
 from motion_control import MotionControl
 from hal.drivetrain import DriveWrapper
-from helpers import angle_difference
+from helpers import CartesianVector, angle_difference
 import vex
+import math
 
 class Chassis:
     def __init__(self, drive_wrapper: DriveWrapper, localization: Localization, motion_control: MotionControl) -> None:
@@ -31,29 +33,6 @@ class Chassis:
     
     def op_control(self):
         self.drive_wrapper.op_control()
-    
-    # def move_to_pose(self, desired_pose, speed):
-    #     #100% doesn't work right now LMAO
-    #     #fuckin budget ramsete ahh code
-    # 
-    #     self.motion_control.reset_pid()
-    #     current_speed = 0
-    #     robot_pose = self.localization.pose
-    #     error = self.motion_control.get_local_error(robot_pose, desired_pose)
-    #     intial_pose = robot_pose
-    #     while abs(error.x) > 0.5 and abs(error.y) > 0.5: 
-    #         error = self.motion_control.get_local_error(intial_pose, desired_pose)
-    #         robot_pose = self.localization.pose
-    #         motion_vector = self.motion_control.get_linear_motion_vector(speed, current_speed, robot_pose, desired_pose)
-    #         # print("Horizontal_error: " + str(self.motion_control.get_local_error(robot_pose, desired_pose).y))
-    #         linear_speed = motion_vector.x
-    #         horizontal_speed = motion_vector.y
-    #         self.drive_wrapper.spin_left(linear_speed - horizontal_speed)
-    #         self.drive_wrapper.spin_right(linear_speed + horizontal_speed)
-    #         vex.wait(10, vex.MSEC)
-        
-    #     self.drive_wrapper.stop_left()
-    #     self.drive_wrapper.stop_right()
 
     def turn_to_heading(self, heading, speed):
         self.motion_control.reset_pid()
@@ -83,25 +62,36 @@ class Chassis:
         self.motion_control.reset_pid()
         robot_pose = self.localization.pose
         error = self.motion_control.get_signed_distance(robot_pose, desired_pose)
-        inital_error_sign = error/abs(error)
-        error_sign = inital_error_sign
 
-        while error_sign == inital_error_sign:
-            error_sign = error/abs(error)
-            if timeout_timer.time(vex.MSEC) > timeout:
+        has_reached_max_speed = False
+        initial_angle = math.degrees(math.atan2(desired_pose.y - robot_pose.y, desired_pose.x - robot_pose.x))
+        while timeout_timer.time(vex.MSEC) < timeout:
+
+            #Please test new exit condition @home
+            rel_vec = CartesianVector(robot_pose.x - desired_pose.x, robot_pose.y - desired_pose.y).rotate(-initial_angle)
+            if rel_vec.x + self.linear_early_exit_range >= 0:
                 break
 
             robot_pose = self.localization.pose
             error = self.motion_control.get_signed_distance(robot_pose, desired_pose)
             motion_vector = self.motion_control.get_linear_motion(speed, robot_pose, desired_pose)
+
             linear_speed = motion_vector.x
+            error_sign = error/abs(error)
             horizontal_speed = motion_vector.y * error_sign
 
             if abs(error) < self.angular_clamp_distance:
                 horizontal_speed = 0
+
+            has_reached_max_speed = speed - linear_speed < 5 or has_reached_max_speed
+            #reached max speed, don't ramp down from here if in motion chain
+            if in_motion_chain and has_reached_max_speed:
+                linear_speed = speed
+
             self.drive_wrapper.spin_left(linear_speed - horizontal_speed)
             self.drive_wrapper.spin_right(linear_speed + horizontal_speed)
             vex.wait(10, vex.MSEC)
+
         if not in_motion_chain:
             self.drive_wrapper.stop_left()
             self.drive_wrapper.stop_right()
