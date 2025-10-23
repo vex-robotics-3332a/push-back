@@ -29,7 +29,7 @@ class Intake:
         self.scoring_stage_motor.spin(vex.FORWARD, self.scoring_stage_velocity, vex.PERCENT)
     
     def score_high_goal(self):
-        self.scoring_stage_velocity = 50
+        self.scoring_stage_velocity = 30
         self.second_stage_velocity = 100
         self.first_stage_velocity = 100
 

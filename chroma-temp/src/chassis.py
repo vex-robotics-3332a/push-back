@@ -1,4 +1,3 @@
-from gc import disable
 from localization import Localization
 from motion_control import MotionControl
 from hal.drivetrain import DriveWrapper
@@ -18,12 +17,16 @@ class Chassis:
     
     def get_pose(self):
         return self.localization.pose
+    
+    def set_pose(self, pose):
+        self.localization.pose = pose
+    
+    def distance_reset(self, distance_sensor, wall):
+        pose = self.get_pose()
+        self.set_pose(distance_sensor.get_pose(pose.heading, wall, pose))
 
     def initialize(self, pose):
         self.localization.initialize(pose, True)
-    
-    def start_only_odometry(self):
-        self.localization.start_only_odometry()
 
     def start_localization(self):
         self.localization.start()
@@ -41,8 +44,8 @@ class Chassis:
             error = angle_difference(self.localization.pose.heading, heading)
             # print("Error: " + str(error))
             angular_speed = self.motion_control.get_angular_power(speed, self.localization.pose.heading, heading)
-            self.drive_wrapper.spin_left(-angular_speed)
-            self.drive_wrapper.spin_right(angular_speed)
+            self.drive_wrapper.spin_left_v(-angular_speed)
+            self.drive_wrapper.spin_right_v(angular_speed)
             vex.wait(10, vex.MSEC)
         print('Turn to heading complete')
         self.drive_wrapper.stop_left()
@@ -50,8 +53,8 @@ class Chassis:
     
     def drive_for_time(self, speed, time):
         time_timer = vex.Timer()
-        self.drive_wrapper.spin_left(speed)
-        self.drive_wrapper.spin_right(speed)
+        self.drive_wrapper.spin_left_v(speed)
+        self.drive_wrapper.spin_right_v(speed)
         while time_timer.time(vex.MSEC) < time:
             vex.wait(10, vex.MSEC)
         self.drive_wrapper.stop_left()
@@ -88,8 +91,8 @@ class Chassis:
             if in_motion_chain and has_reached_max_speed:
                 linear_speed = speed
 
-            self.drive_wrapper.spin_left(linear_speed - horizontal_speed)
-            self.drive_wrapper.spin_right(linear_speed + horizontal_speed)
+            self.drive_wrapper.spin_left_v(linear_speed - horizontal_speed)
+            self.drive_wrapper.spin_right_v(linear_speed + horizontal_speed)
             vex.wait(10, vex.MSEC)
 
         if not in_motion_chain:

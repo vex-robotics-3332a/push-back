@@ -12,9 +12,8 @@ import vex
 from odom import TrackingWheels, TrackingWheel, DriveTracker
 from localization import Localization
 from helpers import Pose
+from lidar import DistanceSensor
 from hal.imu import Imu
-# from mcl import MCL, Lidar, DistanceSensor
-from mcl2 import MCL, SensorManager, DistanceSensor
 from motion_control import MotionControl, PID
 from hal.drivetrain import DriveWrapper
 from chassis import Chassis
@@ -54,6 +53,13 @@ drivetrain = DriveWrapper(
 #Localization setup configuration
 imu = Imu(vex.Inertial(vex.Ports.PORT1))
 
+# Distance sensors (hardware) and offsets aligned to simulator
+distance_sensor_0 = DistanceSensor(vex.Distance(vex.Ports.PORT7), Pose(6.6, -2.7, 0))
+distance_sensor_90 = DistanceSensor(vex.Distance(vex.Ports.PORT8), Pose(4.25, 5, 90))
+distance_sensor_180 = DistanceSensor(vex.Distance(vex.Ports.PORT9), Pose(-3.75, -3.125, 180))
+distance_sensor_270 = DistanceSensor(vex.Distance(vex.Ports.PORT10), Pose(4.25, -5, 270))
+
+
 linear_tracker = TrackingWheel(
     encoder=vex.Rotation(vex.Ports.PORT6),
     wheel_diameter=2,
@@ -73,24 +79,14 @@ linear_tracker = TrackingWheel(
 odometry = TrackingWheels(
     linear_tracker=linear_tracker)
 
-MCLSensorManager = SensorManager(
-    sensors=[
-        DistanceSensor(sensor=vex.Distance(vex.Ports.PORT7), pose_offset=Pose(6.6, -2.7, 0)),
-        DistanceSensor(sensor=vex.Distance(vex.Ports.PORT8), pose_offset=Pose(4.25, 5, 90)),
-        DistanceSensor(sensor=vex.Distance(vex.Ports.PORT9), pose_offset=Pose(-3.75, -3.125, 180)),
-        DistanceSensor(sensor=vex.Distance(vex.Ports.PORT10), pose_offset=Pose(4.25, -5, 270))
-        ],
-    imu=imu
-)
-mcl = MCL(MCLSensorManager, Pose(0, 0, 0))
 SELECTED_AUTO_MACRO = None
 
-localization = Localization(odometry=odometry, imu=imu, mcl=mcl)
+localization = Localization(odometry=odometry, imu=imu)
 
 #motion control
-linear_pid = PID(4, 0.0005, 0, 5)
-horizontal_pid = PID(1, 0, 1, 5)
-angular_pid = PID(0.7, 0, 20)
+linear_pid = PID(4.4, 0, 1, 10)
+horizontal_pid = PID(6, 0, 1)
+angular_pid = PID(2.3, 0, 130)
 
 motion_control = MotionControl(
     localization=localization, 
@@ -147,19 +143,6 @@ def log_distance_to_pt():
         distance = chassis.motion_control.get_signed_distance(pose, Pose(48, 0, 0))
         print("Distance: " + str(distance))
         vex.wait(100, vex.MSEC)
-
-def log_mcl_info():
-    previous_theta = imu.heading()
-    while True:
-        current_theta = imu.heading()
-        odom_gain = odometry.get_global_frame_gain_vector(previous_theta, current_theta)
-        MCLSensorManager.update(current_theta)
-        distances = MCLSensorManager.get_distances()
-        print("{distances: " + str(distances) + ", odom_gain: " + str({"x": odom_gain.x, "y": odom_gain.y}) + ", imu_heading: " + str(imu.heading()) + "}")
-
-        previous_theta = current_theta
-        vex.wait(20, vex.MSEC)
-
 # localization_logger = vex.Thread(localization_log)
 # mcl_logger = vex.Thread(log_mcl_info)
 # err_logging = vex.Thread(log_distance_to_pt)
@@ -172,7 +155,7 @@ def log_mcl_info():
 class AutoMacros:
     def right_7_long_goal(self):
         chassis.initialize(Pose(21 + 3/8, 55, 0))
-        chassis.start_only_odometry()
+        chassis.start_localization()
         chassis.set_brake_mode(vex.BrakeType.HOLD)
 
         intake.score_long_goal()
@@ -201,7 +184,7 @@ class AutoMacros:
     def left_7_long_goal(self):
         #reflect over y=72
         chassis.initialize(Pose(21 + 3/8, 89, 0))
-        chassis.start_only_odometry()
+        chassis.start_localization()
         chassis.set_brake_mode(vex.BrakeType.HOLD)
 
         intake.score_long_goal()
@@ -226,26 +209,68 @@ class AutoMacros:
 
 
     def skills(self):
-        chassis.initialize(Pose(15.5, 55.5, 270))
+        chassis.initialize(Pose(15.75, 55.5, 270))
         chassis.start_localization()
         chassis.set_brake_mode(vex.BrakeType.HOLD)
 
-        chassis.move_to_pose(Pose(30, 24, 0), 50)
-        scraper.toggle()
+        #perhaps this move is wrong? causes match loader alignment issues. film video to be sure
+        chassis.move_to_pose(Pose(30, 24, 0), 70)
+        # chassis.distance_reset(distance_sensor_0, 270)
+        scraper.extend()
         intake.score_long_goal()
         chassis.turn_to_heading(180, 100)
-        chassis.move_to_pose(Pose(15, 24, 180), 50, 4000)
-        chassis.drive_for_time(10, 1000)
+        chassis.distance_reset(distance_sensor_90, 270)
         vex.wait(200, vex.MSEC)
-        chassis.drive_for_time(10, 500)
+        
+        chassis.move_to_pose(Pose(9, 24, 180), 90, 3000)
+        vex.wait(100, vex.MSEC)
+        chassis.drive_for_time(40, 400)
+        vex.wait(100, vex.MSEC)
+        chassis.drive_for_time(40, 300)
+        chassis.distance_reset(distance_sensor_0, 180)
+        chassis.distance_reset(distance_sensor_90, 270)
         intake.stop_intake()
-        chassis.move_to_pose(Pose(45, 26, 0), 100, timeout=1200)
+        chassis.drive_for_time(-30, 200)
+        chassis.turn_to_heading(225, 100)
+        chassis.move_to_pose(Pose(30, 30, 0), 100, timeout=1200)
+        chassis.turn_to_heading(45, 100)
+        intake.score_long_goal()
+        scraper.retract()
+        chassis.move_to_pose(Pose(60, 60, 0), 40, timeout=1000)
+        scraper.extend()
+        chassis.move_to_pose(Pose(30, 24, 0), 100)
+        intake.stop_intake()
+        # chassis.distance_reset(distance_sensor_90, 270)
+        chassis.turn_to_heading(180, 100)
+        chassis.move_to_pose(Pose(48, 24, 0), 100, timeout=1200)
+        blocker.extend()
+        intake.score_long_goal()
+        chassis.distance_reset(distance_sensor_90, 270)
+        vex.wait(3000, vex.MSEC)
+        scraper.retract()
+        chassis.move_to_pose(Pose(24, 40), 100)
+        blocker.retract()
+        chassis.turn_to_heading(0, 100)
+        chassis.move_to_pose(Pose(96, 40), 100, in_motion_chain=True)
+        scraper.extend()
+        intake.score_long_goal()
+        chassis.move_to_pose(Pose(121, 24), 60)
+        chassis.move_to_pose(Pose(140, 24), 60, timeout=3000)
+        vex.wait(100, vex.MSEC)
+        chassis.drive_for_time(40, 400)
+        vex.wait(100, vex.MSEC)
+        chassis.drive_for_time(40, 300)
+        chassis.distance_reset(distance_sensor_0, 0)
+        chassis.move_to_pose(Pose(96, 24), 100, timeout=1500)
+        chassis.distance_reset(distance_sensor_270, 270)
+        blocker.extend()
+        intake.score_long_goal()
 
 class AutoSelector:
     def __init__(self, auto_macro: AutoMacros):
         global SELECTED_AUTO_MACRO
         self.auto_macro = auto_macro
-        SELECTED_AUTO_MACRO = "Left 7 Long Goal"
+        SELECTED_AUTO_MACRO = "Skills"
     
     def run_selected_auto(self):
         global SELECTED_AUTO_MACRO
@@ -253,6 +278,8 @@ class AutoSelector:
             self.auto_macro.left_7_long_goal()
         elif SELECTED_AUTO_MACRO == "Right 7 Long Goal":
             self.auto_macro.right_7_long_goal()
+        elif SELECTED_AUTO_MACRO == "Skills":
+            self.auto_macro.skills()
     
     def select_auto(self, auto_macro):
         global SELECTED_AUTO_MACRO
@@ -274,16 +301,17 @@ gui.add_to_render(InfoBox("Selected Auto", (0, 4), lambda: autoSelector.get_sele
 render_thread = vex.Thread(gui.render_task)
 
 def autonomous():
-    # autoSelector.run_selected_auto()
-    # TEST AUTO (testing mpt impl err issues)
-    chassis.initialize(Pose(0, 0, 0))
-    chassis.start_only_odometry()
-    chassis.set_brake_mode(vex.BrakeType.HOLD)
-    chassis.move_to_pose(Pose(24, 0, 0), 100, in_motion_chain=True)
-    chassis.move_to_pose(Pose(30, 48, 0), 100)
+    autoSelector.run_selected_auto()
+    # TEST AUTOs
+    # chassis.initialize(Pose(0, 0, 180))
+    # chassis.start_localization()
+    # chassis.set_brake_mode(vex.BrakeType.HOLD)
+    # # chassis.move_to_pose(Pose(24, 0, 0), 100, in_motion_chain=True)
+    # # chassis.move_to_pose(Pose(30, 48, 0), 40)
+    # chassis.move_to_pose(Pose(48, 0, 0), 100)
+    # # chassis.turn_to_heading(45, 100)
 
-
-controller.buttonDown.pressed(autonomous)
+controller.buttonY.pressed(autonomous)
 
 #intake bindings
 controller.buttonR1.pressed(intake.toggle_long_goal)

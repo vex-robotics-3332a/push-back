@@ -72,11 +72,11 @@ class DriveWrapper:
 
     def spin_left_v(self, power_percent) -> None:
         for motor in self.left_motor_group:
-            motor.spin(vex.FORWARD, power_percent * 12.7, vex.VOLT)
+            motor.spin(vex.FORWARD, power_percent/100 * 12.7, vex.VOLT)
     
     def spin_right_v(self, power_percent) -> None:
         for motor in self.right_motor_group:
-            motor.spin(vex.FORWARD, power_percent * 12.7, vex.VOLT)
+            motor.spin(vex.FORWARD, power_percent/100 * 12.7, vex.VOLT)
     
     def spin_left(self, power_percent) -> None:
         for motor in self.left_motor_group:
