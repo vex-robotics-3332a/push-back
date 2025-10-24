@@ -1,33 +1,18 @@
-class Blocker:
-    def __init__(self, left_wing, right_wing):
-        self.left_wing = left_wing
-        self.right_wing = right_wing
-        self.extended = False
-        
-    def extend_left(self):
-        self.left_wing.set(True)
-    
-    def extend_right(self):
-        self.right_wing.set(True)
-    
-    def retract_left(self):
-        self.left_wing.set(False)
-    
-    def retract_right(self):
-        self.right_wing.set(False)
+class Hood:
+    def __init__(self, hood):
+        self.hood = hood
+        self.is_open = False
 
-    def extend(self):
-        self.extend_left()
-        self.extend_right()
-        self.extended = True
+    def open(self):
+        self.hood.set(True)
+        self.is_open = True
 
-    def retract(self):
-        self.retract_left()
-        self.retract_right()
-        self.extended = False
+    def close(self):
+        self.hood.set(False)
+        self.is_open = False
     
     def toggle(self):
-        if self.extended:
-            self.retract()
+        if self.is_open:
+            self.close()
         else:
-            self.extend()
+            self.open()

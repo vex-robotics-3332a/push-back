@@ -23,9 +23,9 @@ from gui import GUI, InfoBox, Button
 
 #subsystems
 from subsystems.intake import Intake
-from subsystems.blocker import Blocker
+from subsystems.blocker import Hood
 from subsystems.scraper import Scraper
-
+from subsystems.descore import Descore
 
 # configuration
 brain=vex.Brain()
@@ -107,13 +107,16 @@ intake = Intake(
     scoring_stage=vex.Motor(vex.Ports.PORT4, vex.GearSetting.RATIO_6_1, False))
 
 #Blocker
-blocker = Blocker(
-    left_wing=vex.DigitalOut(brain.three_wire_port.b),
-    right_wing=vex.DigitalOut(brain.three_wire_port.c))
+hood = Hood(
+    hood=vex.DigitalOut(brain.three_wire_port.c))
 
 #Scraper
 scraper = Scraper(
     piston=vex.DigitalOut(brain.three_wire_port.a))
+
+#Descore
+descore = Descore(
+    descore=vex.DigitalOut(brain.three_wire_port.b))
 
 
 # chassis.initialize(Pose(24, 48, 0))
@@ -169,13 +172,13 @@ class AutoMacros:
         vex.wait(200, vex.MSEC)
         chassis.drive_for_time(10, 400)
         intake.stop_intake()
-        blocker.extend()
+        hood.open()
         vex.wait(1000, vex.MSEC)
         chassis.turn_to_heading(180, 100)
         chassis.move_to_pose(Pose(60, 24, 0), 100, timeout=1400)
         intake.score_long_goal()
         vex.wait(4000, vex.MSEC)
-        blocker.retract()
+        hood.close()
         chassis.turn_to_heading(180, 100)
         chassis.drive_for_time(40, 500)
         chassis.drive_for_time(-100, 700)
@@ -196,13 +199,13 @@ class AutoMacros:
         chassis.move_to_pose(Pose(15, 112, 180), 50, 3000)
         chassis.drive_for_time(10, 1500)
         intake.stop_intake()
-        blocker.extend()
+        hood.open()
         vex.wait(1000, vex.MSEC)
         chassis.turn_to_heading(180, 100)
         chassis.move_to_pose(Pose(60, 117, 0), 100, timeout=1200)
         intake.score_long_goal()
         vex.wait(4000, vex.MSEC)
-        blocker.retract()
+        hood.close()
         chassis.turn_to_heading(180, 100)
         chassis.drive_for_time(40, 500)
         chassis.drive_for_time(-100, 700)
@@ -214,7 +217,7 @@ class AutoMacros:
         chassis.set_brake_mode(vex.BrakeType.HOLD)
 
         #perhaps this move is wrong? causes match loader alignment issues. film video to be sure
-        chassis.move_to_pose(Pose(30, 24, 0), 70)
+        chassis.move_to_pose(Pose(30, 24, 0), 100)
         # chassis.distance_reset(distance_sensor_0, 270)
         scraper.extend()
         intake.score_long_goal()
@@ -225,8 +228,6 @@ class AutoMacros:
         chassis.move_to_pose(Pose(9, 24, 180), 90, 3000)
         vex.wait(100, vex.MSEC)
         chassis.drive_for_time(40, 400)
-        vex.wait(100, vex.MSEC)
-        chassis.drive_for_time(40, 300)
         chassis.distance_reset(distance_sensor_0, 180)
         chassis.distance_reset(distance_sensor_90, 270)
         intake.stop_intake()
@@ -236,35 +237,132 @@ class AutoMacros:
         chassis.turn_to_heading(45, 100)
         intake.score_long_goal()
         scraper.retract()
-        chassis.move_to_pose(Pose(60, 60, 0), 40, timeout=1000)
+        chassis.move_to_pose(Pose(53, 53, 0), 40, timeout=3000)
         scraper.extend()
+        vex.wait(1000, vex.MSEC)
         chassis.move_to_pose(Pose(30, 24, 0), 100)
         intake.stop_intake()
         # chassis.distance_reset(distance_sensor_90, 270)
         chassis.turn_to_heading(180, 100)
         chassis.move_to_pose(Pose(48, 24, 0), 100, timeout=1200)
-        blocker.extend()
+        hood.open()
         intake.score_long_goal()
         chassis.distance_reset(distance_sensor_90, 270)
-        vex.wait(3000, vex.MSEC)
+        vex.wait(2000, vex.MSEC)
+        chassis.move_to_pose(Pose(35, 24, 0), 100, timeout=700)
         scraper.retract()
+        hood.close()
+        chassis.move_to_pose(Pose(48, 24, 0), 100, timeout=400)
         chassis.move_to_pose(Pose(24, 40), 100)
-        blocker.retract()
         chassis.turn_to_heading(0, 100)
         chassis.move_to_pose(Pose(96, 40), 100, in_motion_chain=True)
         scraper.extend()
         intake.score_long_goal()
         chassis.move_to_pose(Pose(121, 24), 60)
+        chassis.turn_to_heading(0, 100)
         chassis.move_to_pose(Pose(140, 24), 60, timeout=3000)
         vex.wait(100, vex.MSEC)
         chassis.drive_for_time(40, 400)
-        vex.wait(100, vex.MSEC)
-        chassis.drive_for_time(40, 300)
         chassis.distance_reset(distance_sensor_0, 0)
+        chassis.distance_reset(distance_sensor_270, 270)
         chassis.move_to_pose(Pose(96, 24), 100, timeout=1500)
         chassis.distance_reset(distance_sensor_270, 270)
-        blocker.extend()
+        hood.open()
         intake.score_long_goal()
+        vex.wait(2000, vex.MSEC)
+        
+        '''
+        SECTION 1 finished
+
+        delete the bottom code when done (instantiation stuff to segment skills)
+        '''
+        # chassis.initialize(Pose(98.75, 23.75, 0))
+        # chassis.start_localization()
+        # chassis.set_brake_mode(vex.BrakeType.HOLD)
+        # chassis.distance_reset(distance_sensor_270, 270)
+        # blocker.open()
+        # intake.score_long_goal()
+
+        # '''stuff to delete section finished'''
+
+        chassis.move_to_pose(Pose(105, 28), 80, timeout=1000)
+        chassis.turn_to_heading(90, 100)
+        chassis.move_to_pose(Pose(108, 116), 100, timeout=3000)
+        chassis.turn_to_heading(0, 100)
+        chassis.distance_reset(distance_sensor_90, 90)
+        scraper.extend()
+        hood.close()
+        chassis.move_to_pose(Pose(140, 120), 90, timeout=3000)
+        vex.wait(100, vex.MSEC)
+        intake.stop_intake()
+        chassis.drive_for_time(40, 400)
+        chassis.distance_reset(distance_sensor_0, 0)
+        chassis.distance_reset(distance_sensor_90, 90)
+        chassis.drive_for_time(-30, 200)
+        chassis.turn_to_heading(45, 100)
+        chassis.move_to_pose(Pose(114, 114), 100, timeout=1200)
+        chassis.turn_to_heading(225, 100)
+        scraper.retract()
+        intake.score_long_goal()
+        chassis.move_to_pose(Pose(90, 90), 40, timeout=3000)
+        scraper.extend()
+        vex.wait(1000, vex.MSEC)
+        chassis.move_to_pose(Pose(114, 120), 100, timeout=3000)
+        chassis.turn_to_heading(0, 100)
+        chassis.move_to_pose(Pose(96, 120), 100, timeout=1500)
+        hood.open()
+        vex.wait(2000, vex.MSEC)
+        chassis.distance_reset(distance_sensor_90, 90)
+        scraper.retract()
+        chassis.move_to_pose(Pose(104, 120), 100, timeout=700)
+        hood.close()
+        chassis.move_to_pose(Pose(96, 120), 100, timeout=400)
+        chassis.move_to_pose(Pose(114, 120), 100)
+        chassis.turn_to_heading(225, 100)
+        chassis.move_to_pose(Pose(96, 100), 100)
+        chassis.turn_to_heading(180, 100)
+        chassis.move_to_pose(Pose(48, 102), 100, in_motion_chain=True)
+        chassis.move_to_pose(Pose(24, 120), 100, timeout=1000)
+        chassis.turn_to_heading(180, 100)
+        scraper.extend()
+        vex.wait(500, vex.MSEC)
+        chassis.distance_reset(distance_sensor_270, 90)
+        chassis.move_to_pose(Pose(9, 120), 100, timeout=3000)
+        vex.wait(100, vex.MSEC)
+        chassis.drive_for_time(40, 400)
+        chassis.distance_reset(distance_sensor_0, 180)
+        chassis.distance_reset(distance_sensor_270, 90)
+        chassis.move_to_pose(Pose(48, 120), 100, timeout=1600)
+        hood.open()
+        vex.wait(2000, vex.MSEC)
+        scraper.retract()
+
+
+        '''
+        SECTION 2 finished
+
+        delete the bottom code when done (instantiation stuff to segment skills)
+        '''
+        # chassis.initialize(Pose(43, 117.5, 180))
+        # chassis.start_localization()
+        # chassis.set_brake_mode(vex.BrakeType.HOLD)
+
+        '''stuff to delete section finished'''
+
+
+        chassis.distance_reset(distance_sensor_270, 90)
+        chassis.move_to_pose(Pose(14.5, 105), 100, timeout=2000)
+        hood.close()
+        chassis.turn_to_heading(77, 100)
+        # chassis.drive_for_time(-70, 1500)
+        chassis.move_to_pose(Pose(8, 72), 80, timeout= 1700)
+
+
+        
+
+
+
+    
 
 class AutoSelector:
     def __init__(self, auto_macro: AutoMacros):
@@ -299,9 +397,14 @@ gui.add_to_render(InfoBox("Heading", (0, 3), lambda: chassis.get_pose().heading,
 gui.add_to_render(InfoBox("Selected Auto", (0, 4), lambda: autoSelector.get_selected_auto(), gui), "selected_auto")
 
 render_thread = vex.Thread(gui.render_task)
+intake_antijam = vex.Thread(lambda: intake.unjam_mid_stage(hood))
 
 def autonomous():
+    timer = vex.Timer()
+    start_time = timer.time(vex.SECONDS)
     autoSelector.run_selected_auto()
+    end_time = timer.time(vex.SECONDS)
+    print("Total time: " + str(end_time - start_time))
     # TEST AUTOs
     # chassis.initialize(Pose(0, 0, 180))
     # chassis.start_localization()
@@ -317,10 +420,11 @@ controller.buttonY.pressed(autonomous)
 controller.buttonR1.pressed(intake.toggle_long_goal)
 controller.buttonL1.pressed(intake.toggle_high_goal)
 controller.buttonL2.pressed(intake.toggle_low_goal)
-controller.buttonR2.pressed(blocker.toggle)
+controller.buttonR2.pressed(descore.toggle)
+controller.buttonX.pressed(hood.toggle)
 controller.buttonA.pressed(scraper.toggle)
 controller.buttonB.pressed( lambda: autoSelector.select_auto("Left 7 Long Goal"))
-controller.buttonX.pressed( lambda: autoSelector.select_auto("Right 7 Long Goal"))
+# controller.buttonY.pressed( lambda: autoSelector.select_auto("Right 7 Long Goal"))
 
 #PLEASE REMEMBER TO PUT THIS BACK FOR COMP
 # competition = vex.Competition(op_control, autonomous)
