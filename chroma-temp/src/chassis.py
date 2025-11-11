@@ -11,7 +11,7 @@ class Chassis:
         self.localization = localization
         self.motion_control = motion_control
         self.localization_task_started = False
-        self.linear_early_exit_range = 1.5
+        self.linear_early_exit_range = 1
         self.angular_early_exit_range = 2
         self.angular_clamp_distance = 7
     
@@ -40,14 +40,22 @@ class Chassis:
     def turn_to_heading(self, heading, speed):
         self.motion_control.reset_pid()
         error = angle_difference(self.localization.pose.heading, heading)
+        timer = vex.Timer()
+        start_time = timer.time(vex.MSEC)
         while abs(error) > self.angular_early_exit_range:
+            if (timer.time(vex.MSEC) - start_time) > 1000:
+                break
             error = angle_difference(self.localization.pose.heading, heading)
-            # print("Error: " + str(error))
+            print("start-time: " + str((timer.time(vex.MSEC) - start_time)))
             angular_speed = self.motion_control.get_angular_power(speed, self.localization.pose.heading, heading)
             self.drive_wrapper.spin_left_v(-angular_speed)
             self.drive_wrapper.spin_right_v(angular_speed)
             vex.wait(10, vex.MSEC)
         print('Turn to heading complete')
+        self.drive_wrapper.stop_left()
+        self.drive_wrapper.stop_right()
+    
+    def stop(self):
         self.drive_wrapper.stop_left()
         self.drive_wrapper.stop_right()
     
@@ -60,7 +68,7 @@ class Chassis:
         self.drive_wrapper.stop_left()
         self.drive_wrapper.stop_right()
     
-    def move_to_pose(self, desired_pose, speed, timeout=1e16, in_motion_chain=False):
+    def move_to_pose(self, desired_pose, speed, reverse = False, timeout=1e16, in_motion_chain=False):
         timeout_timer = vex.Timer()
         self.motion_control.reset_pid()
         robot_pose = self.localization.pose
@@ -73,16 +81,16 @@ class Chassis:
             #Please test new exit condition @home
             rel_vec = CartesianVector(robot_pose.x - desired_pose.x, robot_pose.y - desired_pose.y).rotate(-initial_angle)
             if rel_vec.x + self.linear_early_exit_range >= 0:
+                print("rel_vec y: " + str(rel_vec.y))
                 break
 
             robot_pose = self.localization.pose
             error = self.motion_control.get_signed_distance(robot_pose, desired_pose)
-            motion_vector = self.motion_control.get_linear_motion(speed, robot_pose, desired_pose)
+            motion_vector = self.motion_control.get_linear_motion(speed, robot_pose, desired_pose, reverse)
 
             linear_speed = motion_vector.x
-            error_sign = error/abs(error)
-            horizontal_speed = motion_vector.y * error_sign
-
+            horizontal_speed = motion_vector.y
+                    
             if abs(error) < self.angular_clamp_distance:
                 horizontal_speed = 0
 

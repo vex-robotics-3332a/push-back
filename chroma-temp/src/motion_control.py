@@ -12,20 +12,20 @@ class PID:
         self.previous_error = 0
         self.previous_integral = 0
         self.previous_power = 0
-        self.delta_time = 10
+        self.delta_time = 10 
 
     def reset(self):
         self.previous_error = 0
         self.previous_integral = 0
         self.previous_power = 0
     
-    def get_change(self, error, scaler=1):
+    def get_power(self, error, scaler=1):
         #scaler should be percentage speed/100 if this is used for 
         
 
         proportional = error * self.kp
-        integral = (self.previous_integral + self.delta_time * error) * self.ki
-        derivative = ((error - self.previous_error) / self.delta_time) * self.kd
+        integral = (self.previous_integral + error) * self.ki
+        derivative = (error - self.previous_error) * self.kd
         output_power = (proportional + integral + derivative) * scaler
 
         power_change = output_power - self.previous_power
@@ -40,6 +40,7 @@ class PID:
         self.previous_integral = integral/self.ki if self.ki != 0 else integral
         self.previous_error = error
         return output_power
+    
 
 
 class MotionControl:
@@ -71,32 +72,52 @@ class MotionControl:
 
         heading_error = angle_difference(starting_pose.heading, line_angle)
         if abs(heading_error) > 90:
-            # print("Starting pose theta: " + str(starting_pose.heading))
-            # print("Triggered reverse, theta: " + str(heading_error))
             distance *= -1
         
         return distance
     
     def reset_pid(self):
-        self.linear_pid.reset()
-        self.horizontal_pid.reset()
-        self.angular_pid.reset()
+        if self.linear_pid:
+            self.linear_pid.reset()
+        if self.horizontal_pid:
+            self.horizontal_pid.reset()
+        if self.angular_pid:
+            self.angular_pid.reset()
     
     def get_angular_power(self, max_speed, current_angle, desired_angle):
         error = angle_difference(current_angle, desired_angle)
-        angular_speed = self.angular_pid.get_change(error)
+        angular_speed = self.angular_pid.get_power(error)
         if abs(angular_speed) > max_speed:
             angular_speed = max_speed * angular_speed/abs(angular_speed)
 
         return angular_speed
+
+    def get_vec_motion(self, max_speed, current_pose, desired_pose):
+        global_error_vec = CartesianVector(desired_pose.x - current_pose.x, desired_pose.y - current_pose.y)
+        global_error_vec = global_error_vec.rotate(-current_pose.heading)
+        linear_error = global_error_vec.x
+        horizontal_error = global_error_vec.y
+        delta_heading = convert_to_360(math.degrees(math.atan2(desired_pose.y - current_pose.y, desired_pose.x - current_pose.x))) - current_pose.heading
+        linear_vel = self.linear_pid.get_power(linear_error)
+        horizontal_vel = self.horizontal_pid.get_power(horizontal_error)
+        if abs(linear_vel) > max_speed:
+            linear_vel = max_speed * linear_vel/abs(linear_vel)
+        return CartesianVector(linear_vel, horizontal_vel) 
     
-    def get_linear_motion(self, max_speed, current_pose, desired_pose):
-        linear_error = self.get_signed_distance(current_pose, desired_pose)
+    def get_linear_motion(self, max_speed, current_pose, desired_pose, reverse):
         desired_heading = convert_to_360(math.degrees(math.atan2(desired_pose.y - current_pose.y, desired_pose.x - current_pose.x)))
-        delta_heading = angle_difference(desired_heading, current_pose.heading)
-        horizontal_error = math.tan(math.radians(delta_heading)) * linear_error * -1
-        linear_vel = self.linear_pid.get_change(linear_error)
-        horizontal_vel = self.horizontal_pid.get_change(horizontal_error)
+        if reverse:
+            # Reverse orientation: face 180° opposite to the target bearing
+            delta_heading = angle_difference(current_pose.heading, desired_heading + 180)
+        else:
+            delta_heading = angle_difference(current_pose.heading, desired_heading)
+
+        linear_error = self.get_signed_distance(current_pose, desired_pose) * math.cos(math.radians(delta_heading))
+        #i give up on tan scale
+        # horizontal_error = math.tan(math.radians(delta_heading)) * linear_error * -1
+        horizontal_error = delta_heading
+        linear_vel = self.linear_pid.get_power(linear_error)
+        horizontal_vel = self.angular_pid.get_power(horizontal_error)
 
         if abs(linear_vel) > max_speed:
             linear_vel = max_speed * linear_vel/abs(linear_vel)

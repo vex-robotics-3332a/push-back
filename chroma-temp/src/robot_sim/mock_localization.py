@@ -2,7 +2,7 @@
 import math
 import vex 
 from constants import field
-from mcl2 import MCL, SensorManager, DistanceSensor
+from deprecated.mcl2 import MCL, SensorManager, DistanceSensor
 from helpers import Pose
 import random
 
