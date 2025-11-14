@@ -151,7 +151,7 @@ def log_distance_to_pt():
 # chassis.set_brake_mode(vex.BrakeType.HOLD)
 
 class AutoMacros:
-    def left_8_auto(self):
+    def left_8(self):
         chassis.initialize(Pose(21.5, 86.5, 0))
         chassis.start_localization()
         chassis.set_brake_mode(vex.BrakeType.HOLD)
@@ -177,6 +177,92 @@ class AutoMacros:
         vex.wait(200, vex.MSEC)
         chassis.move_to_pose(Pose(50, 117), 100, reverse=True, timeout=1000)
         hood.open()
+    
+    def right_8(self):
+        chassis.initialize(Pose(21.5, 54.75, 0))
+        chassis.start_localization()
+        chassis.set_brake_mode(vex.BrakeType.HOLD)
+
+        intake.score_long_goal()
+        chassis.move_to_pose(Pose(56.7, 43.5), 50)
+        chassis.move_to_pose(Pose(64.1, 30.5), 60, timeout=1000)
+        scraper.extend()
+        vex.wait(500, vex.MSEC)
+        chassis.move_to_pose(Pose(56, 51), 50, reverse=True)
+        chassis.turn_to_heading(220, 100)
+        chassis.move_to_pose(Pose(22, 23.5), 100)
+        chassis.turn_to_heading(180, 100)
+        chassis.distance_reset(distance_sensor_90, 270)
+        chassis.move_to_pose(Pose(50, 23.5), 100, reverse=True, timeout=1000)
+        chassis.distance_reset(distance_sensor_90, 270)
+        hood.open()
+        vex.wait(1500, vex.MSEC)
+        chassis.drive_for_time(50, 300)
+        hood.close()
+        chassis.move_to_pose(Pose(9, 23.5), 50, timeout=1000)
+        chassis.distance_reset(distance_sensor_90, 270)
+        chassis.distance_reset(distance_sensor_0, 180)
+        vex.wait(200, vex.MSEC)
+        chassis.move_to_pose(Pose(50, 23.5), 100, reverse=True, timeout=1000)
+        hood.open()
+    
+    def left_7_1(self):
+        chassis.initialize(Pose(21.5, 86.5, 0))
+        chassis.start_localization()
+        chassis.set_brake_mode(vex.BrakeType.HOLD)
+
+        intake.score_long_goal()
+        chassis.move_to_pose(Pose(57.7, 98.1), 50)
+        chassis.move_to_pose(Pose(63.5, 110), 60, timeout=1000)
+        scraper.extend()
+        vex.wait(500, vex.MSEC)
+        chassis.move_to_pose(Pose(56, 88), 50, reverse=True)
+        chassis.move_to_pose(Pose(44.3, 92, 0), 100)
+        chassis.turn_to_heading(135, 100)
+        chassis.move_to_pose(Pose(59.5, 78, 0), 100, reverse=True, timeout=1000)
+        intake.score_high_goal()
+        vex.wait(700, vex.MSEC)
+        intake.score_long_goal()
+        chassis.move_to_pose(Pose(24, 116), 100)
+        chassis.turn_to_heading(180, 100)
+        chassis.move_to_pose(Pose(9, 117), 50, timeout=1000)
+        chassis.distance_reset(distance_sensor_270, 90)
+        chassis.distance_reset(distance_sensor_0, 180)
+        vex.wait(200, vex.MSEC)
+        chassis.move_to_pose(Pose(48, 116), 100, reverse=True, timeout=1000)
+        hood.open()
+    
+    def right_7_1(self):
+        chassis.initialize(Pose(21.5, 54.75, 0))
+        chassis.start_localization()
+        chassis.set_brake_mode(vex.BrakeType.HOLD)
+
+        intake.score_long_goal()
+        chassis.move_to_pose(Pose(57.7, 42.5), 50)
+        chassis.move_to_pose(Pose(64.1, 30.5), 60, timeout=1000)
+        scraper.extend()
+        vex.wait(500, vex.MSEC)
+        chassis.move_to_pose(Pose(56, 51), 50, reverse=True)
+        chassis.move_to_pose(Pose(49, 47.3), 100)
+        chassis.turn_to_heading(45, 100)
+        scraper.retract()
+        chassis.move_to_pose(Pose(61, 61), 100, timeout=1000)
+        intake.score_low_goal()
+        vex.wait(1200, vex.MSEC)
+        intake.score_long_goal()
+        scraper.extend()
+        chassis.move_to_pose(Pose(24, 23.5), 100, reverse=True)
+        chassis.turn_to_heading(180, 100)
+        chassis.move_to_pose(Pose(9, 23.5), 50, timeout=1000)
+        chassis.distance_reset(distance_sensor_90, 270)
+        chassis.distance_reset(distance_sensor_0, 180)
+        vex.wait(200, vex.MSEC)
+        chassis.move_to_pose(Pose(50, 23.5), 100, reverse=True, timeout=1000)
+        hood.open()
+        
+
+
+
 
         
 
@@ -224,6 +310,7 @@ class AutoMacros:
         chassis.distance_reset(distance_sensor_0, 0)
         vex.wait(200, vex.MSEC)
         chassis.move_to_pose(Pose(95, 118), 100, reverse=True, timeout=1000)
+        intake.low_vel_long_goal()
         hood.open()
         vex.wait(1500, vex.MSEC)
         scraper.retract()
@@ -269,22 +356,25 @@ class AutoMacros:
         chassis.drive_for_time(50, 300)
         hood.close()
         scraper.extend()
-        chassis.move_to_pose(Pose(9, 24), 100, timeout=3000)
+        chassis.move_to_pose(Pose(9, 23), 50, timeout=3000)
         chassis.distance_reset(distance_sensor_0, 180)
         chassis.distance_reset(distance_sensor_90, 270)
         chassis.turn_to_heading(180, 100)
-        chassis.move_to_pose(Pose(50, 24), 100, reverse=True, timeout=1000)
+        chassis.move_to_pose(Pose(50, 23), 100, reverse=True, timeout=1000)
         chassis.distance_reset(distance_sensor_90, 270)
+        intake.low_vel_long_goal()
         hood.open()
         intake.score_long_goal()
         vex.wait(1500, vex.MSEC)
         chassis.distance_reset(distance_sensor_90, 270)
         scraper.retract()
         chassis.move_to_pose(Pose(24, 24), 100, timeout=1000)
+        print("Pose after thing: " + str(chassis.get_pose()))
         chassis.distance_reset(distance_sensor_90, 270)
         chassis.turn_to_heading(45, 100)
         hood.close()
-        chassis.move_to_pose(Pose(57, 59), 50, timeout=2000)
+        chassis.move_to_pose(Pose(56.5, 61), 50, timeout=2500)
+        print("Pose after low goal: " + str(chassis.get_pose()))
         intake.score_low_goal()
         vex.wait(3000, vex.MSEC)
         chassis.move_to_pose(Pose(24, 24), 100, timeout=1000, reverse=True)
@@ -292,7 +382,7 @@ class AutoMacros:
         chassis.turn_to_heading(95, 100)
         scraper.extend()
         intake.score_long_goal()
-        park_zone_sense.drive_over_park_zone_hue(50, 2000)
+        park_zone_sense.drive_over_park_zone_hue(60, 2000)
 
 
         
@@ -306,7 +396,7 @@ class AutoSelector:
         global SELECTED_AUTO_MACRO
         self.auto_macro = auto_macro
         SELECTED_AUTO_MACRO = "Left 8 Long Goal"
-        self.autos = ["Left 8 Long Goal", "Right 8 Long Goal", "Right 6 + 1", "Left 6 + 1", "Skills"]
+        self.autos = ["Left 8 Long Goal", "Right 8 Long Goal", "Left 6 + 1", "Right 6 + 1", "Skills"]
         self.auto_index = 0 # index of the current auto in the autos list
     
     def cycle_auto(self):
@@ -317,13 +407,13 @@ class AutoSelector:
     def run_selected_auto(self):
         global SELECTED_AUTO_MACRO
         if SELECTED_AUTO_MACRO == self.autos[0]:
-            self.auto_macro.left_8_auto()
+            self.auto_macro.left_8()
         elif SELECTED_AUTO_MACRO == self.autos[1]:
-            self.auto_macro.right_7_long_goal()
+            self.auto_macro.right_8()
         elif SELECTED_AUTO_MACRO == self.autos[2]:
-            self.auto_macro.right_6_1()
+            self.auto_macro.left_7_1()
         elif SELECTED_AUTO_MACRO == self.autos[3]:
-            self.auto_macro.left_6_1()
+            self.auto_macro.right_7_1()
         elif SELECTED_AUTO_MACRO == self.autos[4]:
             self.auto_macro.skills()
     
@@ -348,7 +438,10 @@ render_thread = vex.Thread(gui.render_task)
 intake_antijam = vex.Thread(lambda: intake.unjam_mid_stage(hood))
 
 def start_auto_tracking():
-    chassis.initialize(Pose(21.5, 86.5, 0))
+    # AUTO START
+    # chassis.initialize(Pose(21.5, 86.5, 0))
+    # RIGHT 8 AUTO
+    chassis.initialize(Pose(21.5, 54.75, 0))
     chassis.start_localization()
 
 def autonomous():

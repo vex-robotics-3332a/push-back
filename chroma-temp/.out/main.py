@@ -6,8 +6,6 @@ import gc
 import math
 import vex
 
-def mod_e8b4e4b3_convert_to_360(theta):
-    return theta % 360
 def mod_e8b4e4b3_angle_difference(theta_1, theta_2):
     diff = theta_2 - theta_1
     if diff > 180:
@@ -15,6 +13,8 @@ def mod_e8b4e4b3_angle_difference(theta_1, theta_2):
     elif diff < -180:
         diff += 360
     return diff
+def mod_e8b4e4b3_convert_to_360(theta):
+    return theta % 360
 class mod_e8b4e4b3_PolarVector:
 
     def __init__(self, magnitude, theta):
@@ -553,8 +553,58 @@ class mod_a2652a8f_DistanceSensor:
             return mod_e8b4e4b3_Pose(pose.x, y, pose.heading)
         else:
             raise Exception('Invalid wall angle - ' + str(wall_angle))
-park_zone_sensor = vex.Optical(vex.Ports.PORT9)
-imu = mod_405c1b68_Imu(vex.Inertial(vex.Ports.PORT1))
+distance_sensor_0 = mod_a2652a8f_DistanceSensor(vex.Distance(vex.Ports.PORT7), mod_e8b4e4b3_Pose(6.6, -2.7, 0))
+brain = vex.Brain()
+class mod_5ab2a1ee_Scraper:
+
+    def __init__(self, piston):
+        self.piston = piston
+        self.extended = False
+
+    def extend(self):
+        self.piston.set(True)
+        self.extended = True
+
+    def retract(self):
+        self.piston.set(False)
+        self.extended = False
+
+    def toggle(self):
+        if self.extended:
+            self.retract()
+            self.extended = False
+        else:
+            self.extend()
+            self.extended = True
+scraper = mod_5ab2a1ee_Scraper(piston=vex.DigitalOut(brain.three_wire_port.a))
+class mod_73f39646_Hood:
+
+    def __init__(self, hood):
+        self.hood = hood
+        self.is_open = False
+
+    def open(self):
+        self.hood.set(True)
+        self.is_open = True
+
+    def close(self):
+        self.hood.set(False)
+        self.is_open = False
+
+    def toggle(self):
+        if self.is_open:
+            self.close()
+        else:
+            self.open()
+hood = mod_73f39646_Hood(hood=vex.DigitalOut(brain.three_wire_port.c))
+left_motor_a = vex.Motor(vex.Ports.PORT12, vex.GearSetting.RATIO_6_1, True)
+left_motor_b = vex.Motor(vex.Ports.PORT13, vex.GearSetting.RATIO_6_1, True)
+right_motor_c = vex.Motor(vex.Ports.PORT19, vex.GearSetting.RATIO_6_1, False)
+right_motor_b = vex.Motor(vex.Ports.PORT18, vex.GearSetting.RATIO_6_1, False)
+left_motor_c = vex.Motor(vex.Ports.PORT14, vex.GearSetting.RATIO_6_1, False)
+controller = vex.Controller()
+right_motor_a = vex.Motor(vex.Ports.PORT17, vex.GearSetting.RATIO_6_1, True)
+drivetrain = mod_569b034f_DriveWrapper(left_motor_group=(left_motor_a, left_motor_b, left_motor_c), right_motor_group=(right_motor_a, right_motor_b, right_motor_c), wheel_diameter=2.75, gear_ratio=36 / 48, linear_axis_joystick=controller.axis3, angular_axis_joystick=controller.axis1, brake_mode=vex.BrakeType.HOLD)
 class mod_4ea5acdc_TrackingWheel:
 
     def __init__(self, encoder, wheel_diameter, offset):
@@ -615,15 +665,8 @@ class mod_4ea5acdc_TrackingWheels:
         horizontal_vector = local_frame_vectors[1].to_cartesian()
         return linear_vector + horizontal_vector
 odometry = mod_4ea5acdc_TrackingWheels(linear_tracker=linear_tracker)
+imu = mod_405c1b68_Imu(vex.Inertial(vex.Ports.PORT1))
 localization = mod_a9e955b9_Localization(odometry=odometry, imu=imu)
-left_motor_c = vex.Motor(vex.Ports.PORT14, vex.GearSetting.RATIO_6_1, False)
-left_motor_b = vex.Motor(vex.Ports.PORT13, vex.GearSetting.RATIO_6_1, True)
-right_motor_b = vex.Motor(vex.Ports.PORT18, vex.GearSetting.RATIO_6_1, False)
-right_motor_a = vex.Motor(vex.Ports.PORT17, vex.GearSetting.RATIO_6_1, True)
-right_motor_c = vex.Motor(vex.Ports.PORT19, vex.GearSetting.RATIO_6_1, False)
-controller = vex.Controller()
-left_motor_a = vex.Motor(vex.Ports.PORT12, vex.GearSetting.RATIO_6_1, True)
-drivetrain = mod_569b034f_DriveWrapper(left_motor_group=(left_motor_a, left_motor_b, left_motor_c), right_motor_group=(right_motor_a, right_motor_b, right_motor_c), wheel_diameter=2.75, gear_ratio=36 / 48, linear_axis_joystick=controller.axis3, angular_axis_joystick=controller.axis1, brake_mode=vex.BrakeType.HOLD)
 class mod_7a132430_PID:
 
     def __init__(self, Kp, Ki, Kd, slew=float('inf')):
@@ -660,110 +703,6 @@ linear_pid = mod_7a132430_PID(4.4, 0, 0.1, 10)
 angular_pid = mod_7a132430_PID(1.5, 0, 5)
 motion_control = mod_7a132430_MotionControl(localization=localization, linear_pid=linear_pid, angular_pid=angular_pid)
 chassis = mod_70ce7b41_Chassis(drive_wrapper=drivetrain, localization=localization, motion_control=motion_control)
-class mod_96012e19_ParkZoneSense:
-
-    def __init__(self, park_zone_sensor, chassis):
-        self.park_zone_sensor = park_zone_sensor
-        self.park_zone_sensor.set_light(100)
-        self.chassis = chassis
-
-    def drive_over_park_zone(self, speed, timeout):
-        drive_thread = vex.Thread(lambda: self.chassis.drive_for_time(speed, 10 ** 12))
-        timer = vex.Timer()
-        start_time_ms = timer.time(vex.MSEC)
-        pulses_detected = 0
-        in_pulse = False
-        last_pulse_time_ms = None
-        min_separation_ms = 500
-        while timer.time(vex.MSEC) - start_time_ms < timeout:
-            color = self.park_zone_sensor.color()
-            is_valid_color = color == vex.Color.RED or color == vex.Color.BLUE
-            print(str(color) + ', is_valid_color: ' + str(is_valid_color))
-            now_ms = timer.time(vex.MSEC)
-            if is_valid_color and (not in_pulse):
-                if last_pulse_time_ms is None or now_ms - last_pulse_time_ms >= min_separation_ms:
-                    pulses_detected += 1
-                    last_pulse_time_ms = now_ms
-                    if pulses_detected >= 2:
-                        drive_thread.stop()
-                        self.chassis.stop()
-                        break
-                in_pulse = True
-            elif not is_valid_color and in_pulse:
-                in_pulse = False
-            if pulses_detected > 2:
-                drive_thread.stop()
-                self.chassis.stop()
-                break
-            vex.wait(10, vex.MSEC)
-        drive_thread.stop()
-        self.chassis.stop()
-        return pulses_detected >= 2
-
-    def drive_over_park_zone_hue(self, speed, timeout):
-
-        def hue_in_range(h, start, end):
-            if start <= end:
-                return h >= start and h <= end
-            else:
-                return h >= start or h <= end
-        drive_thread = vex.Thread(lambda: self.chassis.drive_for_time(speed, 10 ** 12))
-        timer = vex.Timer()
-        start_time_ms = timer.time(vex.MSEC)
-        pulses_detected = 0
-        in_pulse = False
-        last_pulse_time_ms = None
-        min_separation_ms = 700
-        while timer.time(vex.MSEC) - start_time_ms < timeout:
-            hue = self.park_zone_sensor.hue()
-            is_red = hue_in_range(hue, 40, 10)
-            is_blue = hue_in_range(hue, 140, 200)
-            is_valid_color = is_red or is_blue
-            now_ms = timer.time(vex.MSEC)
-            if is_valid_color and (not in_pulse):
-                if last_pulse_time_ms is None or now_ms - last_pulse_time_ms >= min_separation_ms:
-                    pulses_detected += 1
-                    last_pulse_time_ms = now_ms
-                    if pulses_detected >= 2:
-                        drive_thread.stop()
-                        self.chassis.stop()
-                        break
-                in_pulse = True
-            elif not is_valid_color and in_pulse:
-                in_pulse = False
-            if pulses_detected > 2:
-                drive_thread.stop()
-                self.chassis.stop()
-                break
-            print('hue: ' + str(hue) + ', is_valid_color: ' + str(is_valid_color))
-            print('pulses_detected: ' + str(pulses_detected))
-            vex.wait(10, vex.MSEC)
-        drive_thread.stop()
-        self.chassis.stop()
-        return pulses_detected >= 2
-park_zone_sense = mod_96012e19_ParkZoneSense(park_zone_sensor, chassis)
-class mod_73f39646_Hood:
-
-    def __init__(self, hood):
-        self.hood = hood
-        self.is_open = False
-
-    def open(self):
-        self.hood.set(True)
-        self.is_open = True
-
-    def close(self):
-        self.hood.set(False)
-        self.is_open = False
-
-    def toggle(self):
-        if self.is_open:
-            self.close()
-        else:
-            self.open()
-brain = vex.Brain()
-hood = mod_73f39646_Hood(hood=vex.DigitalOut(brain.three_wire_port.c))
-distance_sensor_90 = mod_a2652a8f_DistanceSensor(vex.Distance(vex.Ports.PORT8), mod_e8b4e4b3_Pose(4.25, 5, 90))
 class mod_89d2df65_Intake:
 
     def __init__(self, first_stage: vex.Motor, second_stage: vex.Motor, scoring_stage: vex.Motor):
@@ -874,33 +813,92 @@ class mod_89d2df65_Intake:
             prev_intake_status = self.intake_on
             unjamming = False
 intake = mod_89d2df65_Intake(first_stage=vex.Motor(vex.Ports.PORT2, vex.GearSetting.RATIO_6_1, True), second_stage=vex.Motor(vex.Ports.PORT3, vex.GearSetting.RATIO_6_1, True), scoring_stage=vex.Motor(vex.Ports.PORT4, vex.GearSetting.RATIO_6_1, False))
+distance_sensor_90 = mod_a2652a8f_DistanceSensor(vex.Distance(vex.Ports.PORT8), mod_e8b4e4b3_Pose(4.25, 5, 90))
 distance_sensor_270 = mod_a2652a8f_DistanceSensor(vex.Distance(vex.Ports.PORT10), mod_e8b4e4b3_Pose(4.25, -5, 270))
-class mod_5ab2a1ee_Scraper:
+park_zone_sensor = vex.Optical(vex.Ports.PORT9)
+class mod_96012e19_ParkZoneSense:
 
-    def __init__(self, piston):
-        self.piston = piston
-        self.extended = False
+    def __init__(self, park_zone_sensor, chassis):
+        self.park_zone_sensor = park_zone_sensor
+        self.park_zone_sensor.set_light(100)
+        self.chassis = chassis
 
-    def extend(self):
-        self.piston.set(True)
-        self.extended = True
+    def drive_over_park_zone(self, speed, timeout):
+        drive_thread = vex.Thread(lambda: self.chassis.drive_for_time(speed, 10 ** 12))
+        timer = vex.Timer()
+        start_time_ms = timer.time(vex.MSEC)
+        pulses_detected = 0
+        in_pulse = False
+        last_pulse_time_ms = None
+        min_separation_ms = 500
+        while timer.time(vex.MSEC) - start_time_ms < timeout:
+            color = self.park_zone_sensor.color()
+            is_valid_color = color == vex.Color.RED or color == vex.Color.BLUE
+            print(str(color) + ', is_valid_color: ' + str(is_valid_color))
+            now_ms = timer.time(vex.MSEC)
+            if is_valid_color and (not in_pulse):
+                if last_pulse_time_ms is None or now_ms - last_pulse_time_ms >= min_separation_ms:
+                    pulses_detected += 1
+                    last_pulse_time_ms = now_ms
+                    if pulses_detected >= 2:
+                        drive_thread.stop()
+                        self.chassis.stop()
+                        break
+                in_pulse = True
+            elif not is_valid_color and in_pulse:
+                in_pulse = False
+            if pulses_detected > 2:
+                drive_thread.stop()
+                self.chassis.stop()
+                break
+            vex.wait(10, vex.MSEC)
+        drive_thread.stop()
+        self.chassis.stop()
+        return pulses_detected >= 2
 
-    def retract(self):
-        self.piston.set(False)
-        self.extended = False
+    def drive_over_park_zone_hue(self, speed, timeout):
 
-    def toggle(self):
-        if self.extended:
-            self.retract()
-            self.extended = False
-        else:
-            self.extend()
-            self.extended = True
-scraper = mod_5ab2a1ee_Scraper(piston=vex.DigitalOut(brain.three_wire_port.a))
-distance_sensor_0 = mod_a2652a8f_DistanceSensor(vex.Distance(vex.Ports.PORT7), mod_e8b4e4b3_Pose(6.6, -2.7, 0))
+        def hue_in_range(h, start, end):
+            if start <= end:
+                return h >= start and h <= end
+            else:
+                return h >= start or h <= end
+        drive_thread = vex.Thread(lambda: self.chassis.drive_for_time(speed, 10 ** 12))
+        timer = vex.Timer()
+        start_time_ms = timer.time(vex.MSEC)
+        pulses_detected = 0
+        in_pulse = False
+        last_pulse_time_ms = None
+        min_separation_ms = 400
+        while timer.time(vex.MSEC) - start_time_ms < timeout:
+            hue = self.park_zone_sensor.hue()
+            is_red = hue_in_range(hue, 40, 10)
+            is_blue = hue_in_range(hue, 140, 200)
+            is_valid_color = is_red or is_blue
+            now_ms = timer.time(vex.MSEC)
+            if is_valid_color and (not in_pulse):
+                if last_pulse_time_ms is None or now_ms - last_pulse_time_ms >= min_separation_ms:
+                    pulses_detected += 1
+                    last_pulse_time_ms = now_ms
+                    if pulses_detected >= 2:
+                        drive_thread.stop()
+                        self.chassis.stop()
+                        break
+                in_pulse = True
+            elif not is_valid_color and in_pulse:
+                in_pulse = False
+            if pulses_detected > 2:
+                drive_thread.stop()
+                self.chassis.stop()
+                break
+            vex.wait(10, vex.MSEC)
+        drive_thread.stop()
+        self.chassis.stop()
+        return pulses_detected >= 2
+park_zone_sense = mod_96012e19_ParkZoneSense(park_zone_sensor, chassis)
 class AutoMacros:
 
-    def left_8_auto(self):
+    def left_8(self):
         chassis.initialize(mod_e8b4e4b3_Pose(21.5, 86.5, 0))
         chassis.start_localization()
         chassis.set_brake_mode(vex.BrakeType.HOLD)
@@ -924,6 +922,85 @@ class AutoMacros:
         chassis.distance_reset(distance_sensor_0, 180)
         vex.wait(200, vex.MSEC)
         chassis.move_to_pose(mod_e8b4e4b3_Pose(50, 117), 100, reverse=True, timeout=1000)
+        hood.open()
+
+    def right_8(self):
+        chassis.initialize(mod_e8b4e4b3_Pose(21.5, 54.75, 0))
+        chassis.start_localization()
+        chassis.set_brake_mode(vex.BrakeType.HOLD)
+        intake.score_long_goal()
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(56.7, 43.5), 50)
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(64.1, 30.5), 60, timeout=1000)
+        scraper.extend()
+        vex.wait(500, vex.MSEC)
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(56, 51), 50, reverse=True)
+        chassis.turn_to_heading(220, 100)
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(22, 23.5), 100)
+        chassis.turn_to_heading(180, 100)
+        chassis.distance_reset(distance_sensor_90, 270)
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(50, 23.5), 100, reverse=True, timeout=1000)
+        chassis.distance_reset(distance_sensor_90, 270)
+        hood.open()
+        vex.wait(1500, vex.MSEC)
+        chassis.drive_for_time(50, 300)
+        hood.close()
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(9, 23.5), 50, timeout=1000)
+        chassis.distance_reset(distance_sensor_90, 270)
+        chassis.distance_reset(distance_sensor_0, 180)
+        vex.wait(200, vex.MSEC)
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(50, 23.5), 100, reverse=True, timeout=1000)
+        hood.open()
+
+    def left_7_1(self):
+        chassis.initialize(mod_e8b4e4b3_Pose(21.5, 86.5, 0))
+        chassis.start_localization()
+        chassis.set_brake_mode(vex.BrakeType.HOLD)
+        intake.score_long_goal()
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(57.7, 98.1), 50)
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(63.5, 110), 60, timeout=1000)
+        scraper.extend()
+        vex.wait(500, vex.MSEC)
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(56, 88), 50, reverse=True)
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(44.3, 92, 0), 100)
+        chassis.turn_to_heading(135, 100)
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(59.5, 78, 0), 100, reverse=True, timeout=1000)
+        intake.score_high_goal()
+        vex.wait(700, vex.MSEC)
+        intake.score_long_goal()
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(24, 116), 100)
+        chassis.turn_to_heading(180, 100)
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(9, 117), 50, timeout=1000)
+        chassis.distance_reset(distance_sensor_270, 90)
+        chassis.distance_reset(distance_sensor_0, 180)
+        vex.wait(200, vex.MSEC)
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(48, 116), 100, reverse=True, timeout=1000)
+        hood.open()
+
+    def right_7_1(self):
+        chassis.initialize(mod_e8b4e4b3_Pose(21.5, 54.75, 0))
+        chassis.start_localization()
+        chassis.set_brake_mode(vex.BrakeType.HOLD)
+        intake.score_long_goal()
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(57.7, 42.5), 50)
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(64.1, 30.5), 60, timeout=1000)
+        scraper.extend()
+        vex.wait(500, vex.MSEC)
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(56, 51), 50, reverse=True)
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(49, 47.3), 100)
+        chassis.turn_to_heading(45, 100)
+        scraper.retract()
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(61, 61), 100, timeout=1000)
+        intake.score_low_goal()
+        vex.wait(1200, vex.MSEC)
+        intake.score_long_goal()
+        scraper.extend()
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(24, 23.5), 100, reverse=True)
+        chassis.turn_to_heading(180, 100)
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(9, 23.5), 50, timeout=1000)
+        chassis.distance_reset(distance_sensor_90, 270)
+        chassis.distance_reset(distance_sensor_0, 180)
+        vex.wait(200, vex.MSEC)
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(50, 23.5), 100, reverse=True, timeout=1000)
         hood.open()
 
     def skills(self):
@@ -968,6 +1045,7 @@ class AutoMacros:
         chassis.distance_reset(distance_sensor_0, 0)
         vex.wait(200, vex.MSEC)
         chassis.move_to_pose(mod_e8b4e4b3_Pose(95, 118), 100, reverse=True, timeout=1000)
+        intake.low_vel_long_goal()
         hood.open()
         vex.wait(1500, vex.MSEC)
         scraper.retract()
@@ -1012,22 +1090,25 @@ class AutoMacros:
         chassis.drive_for_time(50, 300)
         hood.close()
         scraper.extend()
-        chassis.move_to_pose(mod_e8b4e4b3_Pose(9, 24), 100, timeout=3000)
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(9, 23), 50, timeout=3000)
         chassis.distance_reset(distance_sensor_0, 180)
         chassis.distance_reset(distance_sensor_90, 270)
         chassis.turn_to_heading(180, 100)
-        chassis.move_to_pose(mod_e8b4e4b3_Pose(50, 24), 100, reverse=True, timeout=1000)
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(50, 23), 100, reverse=True, timeout=1000)
         chassis.distance_reset(distance_sensor_90, 270)
+        intake.low_vel_long_goal()
         hood.open()
         intake.score_long_goal()
         vex.wait(1500, vex.MSEC)
         chassis.distance_reset(distance_sensor_90, 270)
         scraper.retract()
         chassis.move_to_pose(mod_e8b4e4b3_Pose(24, 24), 100, timeout=1000)
+        print('Pose after thing: ' + str(chassis.get_pose()))
         chassis.distance_reset(distance_sensor_90, 270)
         chassis.turn_to_heading(45, 100)
         hood.close()
-        chassis.move_to_pose(mod_e8b4e4b3_Pose(57, 59), 50, timeout=2000)
+        chassis.move_to_pose(mod_e8b4e4b3_Pose(56.5, 61), 50, timeout=2500)
+        print('Pose after low goal: ' + str(chassis.get_pose()))
         intake.score_low_goal()
         vex.wait(3000, vex.MSEC)
         chassis.move_to_pose(mod_e8b4e4b3_Pose(24, 24), 100, timeout=1000, reverse=True)
@@ -1035,7 +1116,7 @@ class AutoMacros:
         chassis.turn_to_heading(95, 100)
         scraper.extend()
         intake.score_long_goal()
-        park_zone_sense.drive_over_park_zone_hue(50, 2000)
+        park_zone_sense.drive_over_park_zone_hue(60, 2000)
 SELECTED_AUTO_MACRO = None
 class AutoSelector:
 
@@ -1043,7 +1124,7 @@ class AutoSelector:
         global SELECTED_AUTO_MACRO
         self.auto_macro = auto_macro
         SELECTED_AUTO_MACRO = 'Left 8 Long Goal'
-        self.autos = ['Left 8 Long Goal', 'Right 8 Long Goal', 'Right 6 + 1', 'Left 6 + 1', 'Skills']
+        self.autos = ['Left 8 Long Goal', 'Right 8 Long Goal', 'Left 6 + 1', 'Right 6 + 1', 'Skills']
         self.auto_index = 0
 
     def cycle_auto(self):
@@ -1054,13 +1135,13 @@ class AutoSelector:
     def run_selected_auto(self):
         global SELECTED_AUTO_MACRO
         if SELECTED_AUTO_MACRO == self.autos[0]:
-            self.auto_macro.left_8_auto()
+            self.auto_macro.left_8()
         elif SELECTED_AUTO_MACRO == self.autos[1]:
-            self.auto_macro.right_7_long_goal()
+            self.auto_macro.right_8()
         elif SELECTED_AUTO_MACRO == self.autos[2]:
-            self.auto_macro.right_6_1()
+            self.auto_macro.left_7_1()
         elif SELECTED_AUTO_MACRO == self.autos[3]:
-            self.auto_macro.left_6_1()
+            self.auto_macro.right_7_1()
         elif SELECTED_AUTO_MACRO == self.autos[4]:
             self.auto_macro.skills()
 
@@ -1088,7 +1169,7 @@ def autonomous():
     run_opcontrol = True
 controller.buttonLeft.pressed(autonomous)
 def start_auto_tracking():
-    chassis.initialize(mod_e8b4e4b3_Pose(21.5, 86.5, 0))
+    chassis.initialize(mod_e8b4e4b3_Pose(21.5, 54.75, 0))
     chassis.start_localization()
 controller.buttonRight.pressed(start_auto_tracking)
 controller.buttonR1.pressed(intake.toggle_long_goal)

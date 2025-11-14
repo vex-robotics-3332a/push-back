@@ -76,7 +76,7 @@ class ParkZoneSense:
         pulses_detected = 0
         in_pulse = False
         last_pulse_time_ms = None
-        min_separation_ms = 700
+        min_separation_ms = 400
         while (timer.time(vex.MSEC) - start_time_ms) < timeout:
             hue = self.park_zone_sensor.hue()
             is_red = hue_in_range(hue, 40, 10)   # wraps around 360 -> 0
@@ -101,10 +101,7 @@ class ParkZoneSense:
                 drive_thread.stop()
                 self.chassis.stop()
                 break
-                
-            print("hue: " + str(hue) + ", is_valid_color: " + str(is_valid_color))
-            print("pulses_detected: " + str(pulses_detected))
-            
+
             vex.wait(10, vex.MSEC)
         drive_thread.stop()
         self.chassis.stop()
