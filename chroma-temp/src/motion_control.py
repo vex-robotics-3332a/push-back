@@ -86,10 +86,11 @@ class MotionControl:
     
     def get_angular_power(self, max_speed, current_angle, desired_angle):
         error = angle_difference(current_angle, desired_angle)
+        print("heading error: " + str(error))
         angular_speed = self.angular_pid.get_power(error)
         if abs(angular_speed) > max_speed:
             angular_speed = max_speed * angular_speed/abs(angular_speed)
-
+        print("angular speed: " + str(angular_speed))
         return angular_speed
 
     def get_vec_motion(self, max_speed, current_pose, desired_pose):

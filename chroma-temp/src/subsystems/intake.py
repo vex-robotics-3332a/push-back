@@ -12,6 +12,15 @@ class Intake:
         self.intake_on = False
 
         self.brake_mode = vex.BrakeType.HOLD
+
+    def spin_first_stage(self, percent):
+        self.first_stage_motor.spin(vex.FORWARD, percent * 12 / 100, vex.VOLT)
+
+    def spin_second_stage(self, percent):
+        self.second_stage_motor.spin(vex.FORWARD, percent * 12 / 100, vex.VOLT)
+
+    def spin_scoring_stage(self, percent):
+        self.scoring_stage_motor.spin(vex.FORWARD, percent * 12 / 100, vex.VOLT)
     
     def stop_intake(self):
         self.first_stage_motor.stop()
@@ -31,9 +40,9 @@ class Intake:
         self.second_stage_velocity = 100
         self.scoring_stage_velocity = 100
 
-        self.first_stage_motor.spin(vex.FORWARD, self.first_stage_velocity, vex.PERCENT)
-        self.second_stage_motor.spin(vex.FORWARD, self.second_stage_velocity, vex.PERCENT)
-        self.scoring_stage_motor.spin(vex.FORWARD, self.scoring_stage_velocity, vex.PERCENT)
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
 
         self.intake_on = True
     
@@ -42,34 +51,34 @@ class Intake:
         self.second_stage_velocity = 100
         self.scoring_stage_velocity = 60
 
-        self.first_stage_motor.spin(vex.FORWARD, self.first_stage_velocity, vex.PERCENT)
-        self.second_stage_motor.spin(vex.FORWARD, self.second_stage_velocity, vex.PERCENT)
-        self.scoring_stage_motor.spin(vex.FORWARD, self.scoring_stage_velocity, vex.PERCENT)
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
         self.intake_on = True
 
     
     def score_low_goal(self):
-        self.first_stage_velocity = 60
-        self.second_stage_velocity = 100
-        self.scoring_stage_velocity = 100
+        self.first_stage_velocity = -60
+        self.second_stage_velocity = -100
+        self.scoring_stage_velocity = -100
 
-        self.first_stage_motor.spin(vex.REVERSE, self.first_stage_velocity, vex.PERCENT)
-        self.second_stage_motor.spin(vex.REVERSE, self.second_stage_velocity, vex.PERCENT)
-        self.scoring_stage_motor.spin(vex.REVERSE, self.scoring_stage_velocity, vex.PERCENT)
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
 
         self.intake_on = True
     
     def score_high_goal(self):
         self.score_low_goal()
-        vex.wait(250, vex.MSEC)
+        vex.wait(320, vex.MSEC)
         self.stop_intake()
-        self.scoring_stage_velocity = 40
+        self.scoring_stage_velocity = -30
         self.second_stage_velocity = 100
         self.first_stage_velocity = 100
 
-        self.first_stage_motor.spin(vex.FORWARD, self.first_stage_velocity, vex.PERCENT)
-        self.second_stage_motor.spin(vex.FORWARD, self.second_stage_velocity, vex.PERCENT)
-        self.scoring_stage_motor.spin(vex.REVERSE, self.scoring_stage_velocity, vex.PERCENT)
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
 
         self.intake_on = True
 

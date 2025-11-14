@@ -14,6 +14,9 @@ class Chassis:
         self.linear_early_exit_range = 1
         self.angular_early_exit_range = 2
         self.angular_clamp_distance = 7
+
+        self.drive_rate_per_second = 48
+
     
     def get_pose(self):
         return self.localization.pose
@@ -46,8 +49,8 @@ class Chassis:
             if (timer.time(vex.MSEC) - start_time) > 1000:
                 break
             error = angle_difference(self.localization.pose.heading, heading)
-            print("start-time: " + str((timer.time(vex.MSEC) - start_time)))
             angular_speed = self.motion_control.get_angular_power(speed, self.localization.pose.heading, heading)
+
             self.drive_wrapper.spin_left_v(-angular_speed)
             self.drive_wrapper.spin_right_v(angular_speed)
             vex.wait(10, vex.MSEC)
@@ -68,15 +71,19 @@ class Chassis:
         self.drive_wrapper.stop_left()
         self.drive_wrapper.stop_right()
     
-    def move_to_pose(self, desired_pose, speed, reverse = False, timeout=1e16, in_motion_chain=False):
+    def move_to_pose(self, desired_pose, speed, reverse = False, timeout=None, in_motion_chain=False):
         timeout_timer = vex.Timer()
         self.motion_control.reset_pid()
         robot_pose = self.localization.pose
         error = self.motion_control.get_signed_distance(robot_pose, desired_pose)
+        if timeout != None:
+            autoTimeout = timeout
+        else:
+            autoTimeout = abs(error)/self.drive_rate_per_second * 2 * 1000
 
         has_reached_max_speed = False
         initial_angle = math.degrees(math.atan2(desired_pose.y - robot_pose.y, desired_pose.x - robot_pose.x))
-        while timeout_timer.time(vex.MSEC) < timeout:
+        while timeout_timer.time(vex.MSEC) < autoTimeout:
 
             #Please test new exit condition @home
             rel_vec = CartesianVector(robot_pose.x - desired_pose.x, robot_pose.y - desired_pose.y).rotate(-initial_angle)
