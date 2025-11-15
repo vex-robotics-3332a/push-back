@@ -72,7 +72,7 @@ class Intake:
         self.score_low_goal()
         vex.wait(320, vex.MSEC)
         self.stop_intake()
-        self.scoring_stage_velocity = -30
+        self.scoring_stage_velocity = -35
         self.second_stage_velocity = 100
         self.first_stage_velocity = 100
 

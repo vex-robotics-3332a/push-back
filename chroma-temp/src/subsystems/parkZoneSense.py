@@ -20,90 +20,24 @@ class ParkZoneSense:
         self.park_zone_sensor.set_light(100)
         self.chassis = chassis
     
-    def drive_over_park_zone(self, speed, timeout):
-        drive_thread = vex.Thread(lambda: self.chassis.drive_for_time(speed, 10**12))
+    def hue_in_range(self, h, start, end):
+        # Supports wrap-around ranges like 50 -> 0
+        if start <= end:
+            return (h >= start) and (h <= end)
+        else:
+            return (h >= start) or (h <= end)
+    
+    def park(self, speed, timeout):
         timer = vex.Timer()
-        start_time_ms = timer.time(vex.MSEC)
-        
-        pulses_detected = 0
-        in_pulse = False
-        last_pulse_time_ms = None
-        min_separation_ms = 500
-        while (timer.time(vex.MSEC) - start_time_ms) < timeout:
-            color = self.park_zone_sensor.color()
-            is_valid_color = (color == vex.Color.RED) or (color == vex.Color.BLUE)
-            print(str(color)+ ", is_valid_color: " + str(is_valid_color))
-            
-            now_ms = timer.time(vex.MSEC)
-            
-            if is_valid_color and not in_pulse:
-                if last_pulse_time_ms is None or (now_ms - last_pulse_time_ms) >= min_separation_ms:
-                    pulses_detected += 1
-                    last_pulse_time_ms = now_ms
-                    # If we have reached or exceeded two pulses, immediately cut off drive
-                    if pulses_detected >= 2:
-                        drive_thread.stop()
-                        self.chassis.stop()
-                        break
-                in_pulse = True
-            elif not is_valid_color and in_pulse:
-                in_pulse = False
-            
-            # Safety: if pulses somehow exceeds 2, also stop immediately
-            if pulses_detected > 2:
-                drive_thread.stop()
-                self.chassis.stop()
-                break
-            
-            vex.wait(10, vex.MSEC)
-        drive_thread.stop()
-        self.chassis.stop()
-        
-        return pulses_detected >= 2
-
-    def drive_over_park_zone_hue(self, speed, timeout):
-        def hue_in_range(h, start, end):
-            # Supports wrap-around ranges like 50 -> 0
-            if start <= end:
-                return (h >= start) and (h <= end)
-            else:
-                return (h >= start) or (h <= end)
-        
-        drive_thread = vex.Thread(lambda: self.chassis.drive_for_time(speed, 10**12))
-        timer = vex.Timer()
-        start_time_ms = timer.time(vex.MSEC)
-        
-        pulses_detected = 0
-        in_pulse = False
-        last_pulse_time_ms = None
-        min_separation_ms = 400
-        while (timer.time(vex.MSEC) - start_time_ms) < timeout:
+        drive_thread = vex.Thread(lambda: self.chassis.drive_for_time(speed, timeout))
+        start_time = timer.time(vex.MSEC)
+        while (timer.time(vex.MSEC) - start_time) < timeout:
             hue = self.park_zone_sensor.hue()
-            is_red = hue_in_range(hue, 40, 10)   # wraps around 360 -> 0
-            is_blue = hue_in_range(hue, 140, 200)
-            is_valid_color = is_red or is_blue
-            
-            now_ms = timer.time(vex.MSEC)
-            
-            if is_valid_color and not in_pulse:
-                if last_pulse_time_ms is None or (now_ms - last_pulse_time_ms) >= min_separation_ms:
-                    pulses_detected += 1
-                    last_pulse_time_ms = now_ms
-                    if pulses_detected >= 2:
-                        drive_thread.stop()
-                        self.chassis.stop()
-                        break
-                in_pulse = True
-            elif (not is_valid_color) and in_pulse:
-                in_pulse = False
-            
-            if pulses_detected > 2:
+            is_red = self.hue_in_range(hue, 0, 20)   # wraps around 360 -> 0
+            is_blue = self.hue_in_range(hue, 140, 200)
+            if is_red or is_blue:
                 drive_thread.stop()
                 self.chassis.stop()
                 break
-
-            vex.wait(10, vex.MSEC)
         drive_thread.stop()
         self.chassis.stop()
-        
-        return pulses_detected >= 2
