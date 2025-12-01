@@ -6,7 +6,7 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 src_dir = os.path.abspath(os.path.join(current_dir, os.pardir))
 if src_dir not in sys.path:
     sys.path.insert(0, src_dir)
-
+    
 from render import Render
 from mock_localization import MockLocalization, MockDistance
 from helpers import Pose

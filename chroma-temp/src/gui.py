@@ -79,6 +79,9 @@ class InfoBox:
     def render(self):
         #todo: seperate tag and value colors
         self.gui.brain.screen.set_pen_color(self.tag_color)
+
+        #clear text box
+        self.gui.print_at("", self.x, self.y)
         self.gui.print_at(self.tag + ": " + str(self.value), self.x, self.y)
     
     def update_value(self):

@@ -1,4 +1,13 @@
 import vex
+class IntakeStates:
+    # pseudo-enum: class attributes allow static access, e.g., IntakeStates.OFF
+    HIGH_GOAL = "HIGH_GOAL"
+    LOW_GOAL = "LOW_GOAL"
+    LONG_GOAL = "LONG_GOAL"
+    LOW_VEL_LONG_GOAL = "LOW_VEL_LONG_GOAL"
+    OFF = "OFF"
+
+
 
 class Intake:
     def __init__(self, first_stage: vex.Motor, second_stage: vex.Motor, scoring_stage: vex.Motor):
@@ -9,9 +18,12 @@ class Intake:
         self.second_stage_velocity = 100
         self.scoring_stage_velocity = 100
 
-        self.intake_on = False
+        self.intake_mode = IntakeStates.OFF
 
         self.brake_mode = vex.BrakeType.HOLD
+    
+    def get_scoring_stage_pos(self):
+        return self.scoring_stage_motor.position()
 
     def spin_first_stage(self, percent):
         self.first_stage_motor.spin(vex.FORWARD, percent * 12 / 100, vex.VOLT)
@@ -26,7 +38,7 @@ class Intake:
         self.first_stage_motor.stop()
         self.second_stage_motor.stop()
         self.scoring_stage_motor.stop()
-        self.intake_on = False
+        self.intake_mode = IntakeStates.OFF
 
 
     def set_brake_mode(self, brake_mode):
@@ -44,7 +56,7 @@ class Intake:
         self.spin_second_stage(self.second_stage_velocity)
         self.spin_scoring_stage(self.scoring_stage_velocity)
 
-        self.intake_on = True
+        self.intake_mode = IntakeStates.LONG_GOAL
     
     def low_vel_long_goal(self):
         self.first_stage_velocity = 100
@@ -54,7 +66,7 @@ class Intake:
         self.spin_first_stage(self.first_stage_velocity)
         self.spin_second_stage(self.second_stage_velocity)
         self.spin_scoring_stage(self.scoring_stage_velocity)
-        self.intake_on = True
+        self.intake_mode = IntakeStates.LOW_VEL_LONG_GOAL
 
     
     def score_low_goal(self):
@@ -66,61 +78,104 @@ class Intake:
         self.spin_second_stage(self.second_stage_velocity)
         self.spin_scoring_stage(self.scoring_stage_velocity)
 
-        self.intake_on = True
+        self.intake_mode = IntakeStates.LOW_GOAL
     
     def score_high_goal(self):
         self.score_low_goal()
-        vex.wait(320, vex.MSEC)
+        vex.wait(150, vex.MSEC)
         self.stop_intake()
-        self.scoring_stage_velocity = -35
-        self.second_stage_velocity = 100
-        self.first_stage_velocity = 100
+        self.intake_mode = IntakeStates.HIGH_GOAL
+        self.scoring_stage_velocity = -25
+        self.second_stage_velocity = 45
+        self.first_stage_velocity = 70
+
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
+    
+    def score_high_goal_without_reverse(self):
+        self.intake_mode = IntakeStates.HIGH_GOAL
+        self.scoring_stage_velocity = -25
+        self.second_stage_velocity = 40
+        self.first_stage_velocity = 70
 
         self.spin_first_stage(self.first_stage_velocity)
         self.spin_second_stage(self.second_stage_velocity)
         self.spin_scoring_stage(self.scoring_stage_velocity)
 
-        self.intake_on = True
-
     def toggle_long_goal(self):
-        if not self.intake_on:
-            self.score_long_goal()
-        else:
+        if self.intake_mode != IntakeStates.OFF:
             self.stop_intake()
+        else:
+            self.score_long_goal()
     
     def toggle_high_goal(self):
-        if not self.intake_on:
-            self.score_high_goal()
-        else:
+        if self.intake_mode != IntakeStates.OFF:
             self.stop_intake()
+        else:
+            self.score_high_goal()
     
     def toggle_low_goal(self):
-        if not self.intake_on:
-            self.score_low_goal()
-        else:
+        if self.intake_mode != IntakeStates.OFF:
             self.stop_intake()
+        else:
+            self.score_low_goal()
+
+class IntakeSorter:
+    def __init__(self, intake: Intake, sorter: vex.OpticalSensor, alliance_color: vex.Color):
+        self.intake = intake
+        self.sorter = sorter
+        self.alliance_color = alliance_color
+        self.sorter.set_light(100)
+
+    def set_alliance_color(self, alliance_color: vex.Color):
+        self.alliance_color = alliance_color
     
-    def unjam_mid_stage(self, hood):
-        unjamming = False
-        prev_intake_status = self.intake_on
+    def get_opposite_alliance_color(self):
+        if self.alliance_color == vex.Color.RED:
+            return vex.Color.BLUE
+        elif self.alliance_color == vex.Color.BLUE:
+            return vex.Color.RED
+    
+    def intake_stopped(self):
+        return self.intake.intake_mode == IntakeStates.OFF
+    
+    def sort_long_goal(self):
+        # base macro, runs when optical detects opposite alliance color
+        timer = vex.Timer()
+        start_time = timer.time(vex.MSEC)
+        initial_pos = self.intake.get_scoring_stage_pos()
+        self.intake.spin_scoring_stage(-100)
         while True:
-            second_stage_vel = self.second_stage_motor.velocity()
-            # print("vel: " + str(second_stage_vel))
-            is_hood_open = hood.is_open
-            if is_hood_open and self.intake_on and abs(second_stage_vel) < 0.5 and second_stage_vel != 0:
-                # print("running antijam")
-                self.second_stage_motor.spin(vex.FORWARD, (abs(second_stage_vel)/second_stage_vel * -100), vex.PERCENT)
-                vex.wait(200, vex.MSEC)
-                self.second_stage_motor.spin(vex.FORWARD, 100, vex.PERCENT)
-                unjamming = True
+            if self.intake_stopped() or timer.time(vex.MSEC) - start_time > 500:
+                self.intake.stop_intake()
+                break
+            if abs(initial_pos - self.intake.get_scoring_stage_pos()) > 200:
+                self.intake.score_long_goal()
+                break
+            vex.wait(10, vex.MSEC)
+    
+    def sort_high_goal(self):
+        timer = vex.Timer()
+        start_time = timer.time(vex.MSEC)
+        initial_pos = self.intake.get_scoring_stage_pos()
+        self.intake.spin_second_stage(0)
+        self.intake.spin_scoring_stage(100)
+        while True:
+            if self.intake_stopped() or timer.time(vex.MSEC) - start_time > 500:
+                self.intake.stop_intake()
+                break
+            if abs(initial_pos - self.intake.get_scoring_stage_pos()) > 300:
+                self.intake.score_high_goal_without_reverse()
+                break
+            vex.wait(10, vex.MSEC)
 
-            if unjamming:
-                vex.wait(200, vex.MSEC)
-            elif prev_intake_status != self.intake_on:
-                vex.wait(1000, vex.MSEC)
-            else:
-                vex.wait(10, vex.MSEC)
-            
-            prev_intake_status = self.intake_on
-
-            unjamming = False
+    def sort(self):
+        while True:
+            if self.sorter.color() == self.get_opposite_alliance_color():
+                if self.intake.intake_mode == IntakeStates.LONG_GOAL:
+                    self.sort_long_goal()
+                elif self.intake.intake_mode == IntakeStates.HIGH_GOAL:
+                    self.sort_high_goal()
+                # no sorter for low goal
+            vex.wait(10, vex.MSEC)

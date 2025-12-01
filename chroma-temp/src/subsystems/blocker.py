@@ -1,18 +1,22 @@
+class HoodStates:
+    OPEN = "OPEN"
+    CLOSED = "CLOSED"
+
 class Hood:
     def __init__(self, hood):
         self.hood = hood
-        self.is_open = False
+        self.hood_state = HoodStates.CLOSED
 
     def open(self):
         self.hood.set(True)
-        self.is_open = True
+        self.hood_state = HoodStates.OPEN
 
     def close(self):
         self.hood.set(False)
-        self.is_open = False
+        self.hood_state = HoodStates.CLOSED
     
     def toggle(self):
-        if self.is_open:
+        if self.hood_state == HoodStates.OPEN:
             self.close()
         else:
             self.open()

@@ -112,8 +112,6 @@ class MotionControl:
             delta_heading = angle_difference(current_pose.heading, desired_heading)
 
         linear_error = self.get_signed_distance(current_pose, desired_pose) * math.cos(math.radians(delta_heading))
-        #i give up on tan scale
-        # horizontal_error = math.tan(math.radians(delta_heading)) * linear_error * -1
         horizontal_error = delta_heading
         linear_vel = self.linear_pid.get_power(linear_error)
         horizontal_vel = self.angular_pid.get_power(horizontal_error)
@@ -122,6 +120,26 @@ class MotionControl:
             linear_vel = max_speed * linear_vel/abs(linear_vel)
 
         return CartesianVector(linear_vel, horizontal_vel)
+    
+    def get_arced_motion(self, max_speed, current_pose, desired_pose, reverse):
+        desired_heading = convert_to_360(math.degrees(math.atan2(desired_pose.y - current_pose.y, desired_pose.x - current_pose.x)))
+        if reverse:
+            # Reverse orientation: face 180° opposite to the target bearing
+            delta_heading = angle_difference(current_pose.heading, desired_heading + 180)
+        else:
+            delta_heading = angle_difference(current_pose.heading, desired_heading)
+
+        linear_error = self.get_signed_distance(current_pose, desired_pose) * (1 - (abs(delta_heading)/90))
+        horizontal_error = delta_heading
+        linear_vel = self.linear_pid.get_power(linear_error)
+        horizontal_vel = self.angular_pid.get_power(horizontal_error)
+
+        if abs(linear_vel) > max_speed:
+            linear_vel = max_speed * linear_vel/abs(linear_vel)
+
+        return CartesianVector(linear_vel, horizontal_vel)
+
+        
         
         
 

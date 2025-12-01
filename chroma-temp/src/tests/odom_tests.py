@@ -20,7 +20,7 @@ def create_stub_tracker(movement_amount, wheel_diameter, offset=0) -> TrackingWh
 def test_true_distance(): 
     tracker = create_stub_tracker(10, 2)
 
-    print(f"Chord len: {tracker.get_chord_length(30, 70)}")
+    print(f"Chord len: {tracker.get_chord_length(30, 31)}")
 
 def test_local_frame_vectors():
     linear_tracker = create_stub_tracker(10, 2)
@@ -53,7 +53,7 @@ def test_global_frame_vectors():
 
 
 
-test_global_frame_vectors()
-test_local_frame_vectors()
-# test_true_distance()
+# test_global_frame_vectors()
+# test_local_frame_vectors()
+test_true_distance()
 

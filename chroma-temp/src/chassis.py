@@ -70,6 +70,50 @@ class Chassis:
             vex.wait(10, vex.MSEC)
         self.drive_wrapper.stop_left()
         self.drive_wrapper.stop_right()
+
+    def move_to_arced_pose(self, desired_pose, speed, reverse = False, timeout=None, in_motion_chain=False):
+        timeout_timer = vex.Timer()
+        self.motion_control.reset_pid()
+        robot_pose = self.localization.pose
+        error = self.motion_control.get_signed_distance(robot_pose, desired_pose)
+        initial_error = error
+        if timeout != None:
+            autoTimeout = timeout
+        else:
+            autoTimeout = abs(error)/self.drive_rate_per_second * 2 * 1000
+
+        has_reached_max_speed = False
+        initial_angle = math.degrees(math.atan2(desired_pose.y - robot_pose.y, desired_pose.x - robot_pose.x))
+        while timeout_timer.time(vex.MSEC) < autoTimeout:
+
+            #Please test new exit condition @home
+            rel_vec = CartesianVector(robot_pose.x - desired_pose.x, robot_pose.y - desired_pose.y).rotate(-initial_angle)
+            if rel_vec.x + self.linear_early_exit_range >= 0:
+                print("rel_vec y: " + str(rel_vec.y))
+                break
+
+            robot_pose = self.localization.pose
+            error = self.motion_control.get_signed_distance(robot_pose, desired_pose)
+            motion_vector = self.motion_control.get_arced_motion(speed, robot_pose, desired_pose, reverse)
+
+            linear_speed = motion_vector.x
+            horizontal_speed = motion_vector.y
+                    
+            if abs(error) < self.angular_clamp_distance:
+                horizontal_speed = 0
+
+            if in_motion_chain and abs(error) > abs(initial_error/3):
+                #if it's in a motion chain, any good PID should reach max speed at ~a third of the way. Stops PID from scaling down
+                linear_speed = -speed if reverse else speed
+
+            self.drive_wrapper.spin_left_v(linear_speed - horizontal_speed)
+            self.drive_wrapper.spin_right_v(linear_speed + horizontal_speed)
+            vex.wait(10, vex.MSEC)
+
+        if not in_motion_chain:
+            self.drive_wrapper.stop_left()
+            self.drive_wrapper.stop_right()
+        
     
     def move_to_pose(self, desired_pose, speed, reverse = False, timeout=None, in_motion_chain=False):
         timeout_timer = vex.Timer()

@@ -2,9 +2,6 @@ from odom import TrackingWheels, TrackingWheel
 from hal.imu import Imu
 from helpers import Pose, angle_difference
 import vex
-import gc
-import math
-
 
 class Localization:
     def __init__(self, odometry, imu):
