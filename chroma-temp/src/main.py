@@ -211,6 +211,7 @@ class AutoMacros:
         hood.open()
         vex.wait(600, vex.MSEC)
         intake.score_long_goal()
+        hood.close()
         chassis.move_to_arced_pose(Pose(25, 114), 100)
         chassis.move_to_pose(Pose(9, 117), 50, timeout=1000)
         chassis.distance_reset(distance_sensor_0, 180)
