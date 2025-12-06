@@ -27,6 +27,11 @@ class Chassis:
     def distance_reset(self, distance_sensor, wall):
         pose = self.get_pose()
         self.set_pose(distance_sensor.get_pose(pose.heading, wall, pose))
+    
+    def track_along_wall(self, distance_sensor, wall):
+        while True:
+            self.distance_reset(distance_sensor, wall)
+            vex.wait(10, vex.MSEC)
 
     def initialize(self, pose):
         self.localization.initialize(pose, True)
@@ -40,13 +45,13 @@ class Chassis:
     def op_control(self):
         self.drive_wrapper.op_control()
 
-    def turn_to_heading(self, heading, speed):
+    def turn_to_heading(self, heading, speed, timeout=1000):
         self.motion_control.reset_pid()
         error = angle_difference(self.localization.pose.heading, heading)
         timer = vex.Timer()
         start_time = timer.time(vex.MSEC)
         while abs(error) > self.angular_early_exit_range:
-            if (timer.time(vex.MSEC) - start_time) > 1000:
+            if (timer.time(vex.MSEC) - start_time) > timeout:
                 break
             error = angle_difference(self.localization.pose.heading, heading)
             angular_speed = self.motion_control.get_angular_power(speed, self.localization.pose.heading, heading)
@@ -116,6 +121,7 @@ class Chassis:
         
     
     def move_to_pose(self, desired_pose, speed, reverse = False, timeout=None, in_motion_chain=False):
+        print("DRIVING TO: " + str(desired_pose))
         timeout_timer = vex.Timer()
         self.motion_control.reset_pid()
         robot_pose = self.localization.pose
@@ -132,7 +138,6 @@ class Chassis:
             #Please test new exit condition @home
             rel_vec = CartesianVector(robot_pose.x - desired_pose.x, robot_pose.y - desired_pose.y).rotate(-initial_angle)
             if rel_vec.x + self.linear_early_exit_range >= 0:
-                print("rel_vec y: " + str(rel_vec.y))
                 break
 
             robot_pose = self.localization.pose

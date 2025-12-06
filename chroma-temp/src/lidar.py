@@ -28,7 +28,7 @@ class DistanceSensor:
     def get_pose(self, heading, wall_angle, pose):
         self.update()
         if self.distance > field.WIDTH:
-            print("Failed sensor reset - " + str(self.distance))
+            print("Sensor" + str(self.pose_offset.heading) + " - Failed sensor reset" + str(self.distance))
             return pose
         self.update_pose_offset(heading)
 
@@ -40,7 +40,7 @@ class DistanceSensor:
             # Right wall at x = field.WIDTH
             x = field.WIDTH - perpendicular_distance_to_wall - self.global_pose_offset.x
             return Pose(x, pose.y, pose.heading)
-        elif wall_angle == 90:
+        elif wall_angle == 90:  
             # Top wall at y = field.HEIGHT
             y = field.HEIGHT - perpendicular_distance_to_wall - self.global_pose_offset.y
             return Pose(pose.x, y, pose.heading)

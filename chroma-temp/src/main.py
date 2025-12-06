@@ -175,14 +175,62 @@ def log_distance_to_pt():
 # chassis.set_brake_mode(vex.BrakeType.HOLD)
 
 class AutoMacros:
+    def sawp(self):
+        #pleasepleaseplease no need to run this
+        chassis.initialize(Pose(24.5, 73.5, 270))
+        chassis.start_localization()
+        chassis.set_brake_mode(vex.BrakeType.HOLD)
+        intake_sorter.set_alliance_color(ALLIANCE_COLOR)
+        color_sort_thread = vex.Thread(intake_sorter.sort)
+        
+        chassis.move_to_pose(Pose(24.5, 83.5), 100, reverse=True, timeout=1000)
+        chassis.distance_reset(distance_sensor_270, 180)
+        chassis.move_to_pose(Pose(24.5, 23.5), 100)
+        chassis.distance_reset(distance_sensor_0, 0)
+        intake.score_long_goal()
+        scraper.extend()
+        chassis.turn_to_heading(180, 100, timeout=300)
+        chassis.move_to_pose(Pose(9, 23.5), 50, timeout=1000)
+        chassis.distance_reset(distance_sensor_90, 270)
+        chassis.distance_reset(distance_sensor_0, 180)
+        vex.wait(250, vex.MSEC)
+        chassis.move_to_pose(Pose(50, 23.5), 100, reverse=True, timeout=1000)
+        hood.open()
+        vex.wait(900, vex.MSEC)
+        chassis.distance_reset(distance_sensor_90, 270)
+        hood.close()
+        intake.score_low_goal()
+        vex.wait(200, vex.MSEC)
+        intake.score_long_goal()
+        scraper.retract()
+        chassis.move_to_arced_pose(Pose(46, 49), 60, in_motion_chain=True)
+        chassis.move_to_pose(Pose(47, 95), 70)
+        scraper.extend()
+        chassis.move_to_pose(Pose(81, 59.25), 60, reverse=True, timeout=800)
+        intake.high_vel_high_goal()
+        hood.open()
+        vex.wait(600, vex.MSEC)
+        intake.score_long_goal()
+        chassis.move_to_arced_pose(Pose(25, 114), 100)
+        chassis.move_to_pose(Pose(9, 117), 50, timeout=1000)
+        chassis.distance_reset(distance_sensor_0, 180)
+        chassis.distance_reset(distance_sensor_270, 90)
+        vex.wait(250, vex.MSEC)
+        chassis.move_to_pose(Pose(50, 117), 100, reverse=True, timeout=1000)
+        hood.open()
+        
+
+
     def left_8(self):
         chassis.initialize(Pose(21.5, 86.5, 0))
         chassis.start_localization()
         chassis.set_brake_mode(vex.BrakeType.HOLD)
+        intake_sorter.set_alliance_color(ALLIANCE_COLOR)
+        color_sort_thread = vex.Thread(intake_sorter.sort)
 
         intake.score_long_goal()
         chassis.move_to_pose(Pose(57.7, 98.1), 50)
-        chassis.move_to_pose(Pose(62, 110), 60, timeout=1000)
+        chassis.move_to_pose(Pose(63, 110), 60, timeout=1000)
         scraper.extend()
         vex.wait(500, vex.MSEC)
         chassis.move_to_pose(Pose(56, 88), 50, reverse=True)
@@ -206,6 +254,8 @@ class AutoMacros:
         chassis.initialize(Pose(21.5, 54.75, 0))
         chassis.start_localization()
         chassis.set_brake_mode(vex.BrakeType.HOLD)
+        intake_sorter.set_alliance_color(ALLIANCE_COLOR)
+        color_sort_thread = vex.Thread(intake_sorter.sort)
 
         intake.score_long_goal()
         chassis.move_to_pose(Pose(56.7, 43.5), 50)
@@ -234,6 +284,8 @@ class AutoMacros:
         chassis.initialize(Pose(21.5, 86.5, 0))
         chassis.start_localization()
         chassis.set_brake_mode(vex.BrakeType.HOLD)
+        intake_sorter.set_alliance_color(ALLIANCE_COLOR)
+        color_sort_thread = vex.Thread(intake_sorter.sort)
 
         intake.score_long_goal()
         chassis.move_to_pose(Pose(57.7, 98.1), 50)
@@ -245,7 +297,7 @@ class AutoMacros:
         chassis.turn_to_heading(135, 100)
         chassis.move_to_pose(Pose(59.5, 78, 0), 100, reverse=True, timeout=1000)
         scraper.extend()
-        intake.score_high_goal()
+        intake.high_vel_high_goal()
         vex.wait(700, vex.MSEC)
         intake.score_long_goal()
         chassis.move_to_pose(Pose(24, 116), 100)
@@ -261,6 +313,8 @@ class AutoMacros:
         chassis.initialize(Pose(21.5, 54.75, 0))
         chassis.start_localization()
         chassis.set_brake_mode(vex.BrakeType.HOLD)
+        intake_sorter.set_alliance_color(ALLIANCE_COLOR)
+        color_sort_thread = vex.Thread(intake_sorter.sort)
 
         intake.score_long_goal()
         chassis.move_to_pose(Pose(57.7, 42.5), 50)
@@ -302,7 +356,7 @@ class AutoMacros:
         chassis.move_to_pose(Pose(44.3, 92, 0), 100, reverse=True)
         chassis.turn_to_heading(135, 100)
         chassis.move_to_pose(Pose(59.5, 78, 0), 100, reverse=True, timeout=1000)
-        intake.score_high_goal()
+        intake.high_vel_high_goal()
         vex.wait(1500, vex.MSEC)
         scraper.extend()
         chassis.move_to_pose(Pose(24, 116, 0), 100)
@@ -345,10 +399,7 @@ class AutoMacros:
         chassis.move_to_pose(Pose(135.3, 87), 100, timeout=1000)
         chassis.distance_reset(distance_sensor_90, 0)
         hood.close()
-        scraper.extend()
-        vex.wait(400, vex.MSEC)
-        scraper.retract()
-        chassis.drive_for_time(45, 2650)
+        chassis.drive_for_time(55, 2350)
         chassis.distance_reset(distance_sensor_0, 270)
         chassis.distance_reset(distance_sensor_90, 0)
         chassis.move_to_pose(Pose(134, 55), 100, reverse=True, timeout=1500)
@@ -418,32 +469,192 @@ class AutoMacros:
         scraper.retract()
     
     def skills_102(self):
+        global ALLIANCE_COLOR
         chassis.initialize(Pose(7.75, 52.5, 90))
         chassis.start_localization()
         chassis.set_brake_mode(vex.BrakeType.HOLD)
 
         #park zone cross
         intake.score_long_goal()
-        scraper.extend()
-        vex.wait(150, vex.MSEC)
-        scraper.retract()
-        chassis.drive_for_time(45, 2700)
+        chassis.drive_for_time(65, 300)
+        chassis.drive_for_time(55, 1400)
         chassis.distance_reset(distance_sensor_0, 90)
         chassis.distance_reset(distance_sensor_90, 180)
-        chassis.move_to_arced_pose(Pose(7.75, 105), 45, in_motion_chain=True)
-        chassis.move_to_arced_pose(Pose(26, 118.1), 100)
+        print("Pose after cross: " + str(chassis.get_pose()))
+        chassis.move_to_arced_pose(Pose(5, 98), 100, in_motion_chain=True)
+        chassis.distance_reset(distance_sensor_0, 90)
+        chassis.distance_reset(distance_sensor_90, 180)
+        print("Pose after 2nd reset: " + str(chassis.get_pose()))
+        chassis.turn_to_heading(45, 100)
+        chassis.move_to_pose(Pose(26, 115), 100, in_motion_chain=True)
+        chassis.distance_reset(distance_sensor_90, 90)
 
-        #getting 1 block from the mid pile
+
+        #getting 1 block from the mid pil
+        chassis.turn_to_heading(0, 100, 250)
+        chassis.distance_reset(distance_sensor_90, 90)
         chassis.turn_to_heading(315, 100)
-        chassis.move_to_pose(Pose(44, 95), 60)
+        chassis.move_to_pose(Pose(49, 89), 60)
         chassis.turn_to_heading(135, 100)
         intake.stop_intake()
-        chassis.move_to_pose(Pose(62.3, 78.2), 60)
-        sorting_thread = vex.Thread(intake_sorter.sort)
+
+        #scoring high goal
+        chassis.move_to_pose(Pose(60, 78.5), 60, reverse=True, timeout=1500)
+        ALLIANCE_COLOR = vex.Color.BLUE
+        intake_sorter.set_alliance_color(ALLIANCE_COLOR)
+        chassis.turn_to_heading(145, 100, 250)
+        chassis.drive_for_time(-80, 300)
+        intake.score_high_goal_skills()
+        intake_sorter.wait_until_opposite_color(3000)
+        intake.score_low_goal()
+        intake.spin_scoring_stage(-30)
+        vex.wait(300, vex.MSEC)
+        intake.stop_intake()
+
+
+        #going to matchloader #1
+        scraper.extend()
+        chassis.move_to_pose(Pose(24, 116, 0), 100)
+        chassis.turn_to_heading(180, 100)
+        chassis.distance_reset(distance_sensor_270, 90)
+        intake.low_vel_long_goal()
+        hood.close()
+
+        #matchloading #1
+        chassis.move_to_pose(Pose(9, 117, 0), 60, timeout=2000)
+        vex.wait(200, vex.MSEC)
+        chassis.distance_reset(distance_sensor_270, 90)
+        chassis.distance_reset(distance_sensor_0, 180)
+
+        #moving behind first long goal
+        chassis.move_to_pose(Pose(40, 129.5), 100, reverse=True, timeout=1000, in_motion_chain=True)
+        intake.stop_intake()
+        print("Pose (???): " + str(chassis.get_pose()))
+        tracking_thread = vex.Thread(lambda: chassis.track_along_wall(distance_sensor_0, 90))
+        chassis.move_to_pose(Pose(104, 132), 100, reverse=True, timeout=2000, in_motion_chain=True)
+        tracking_thread.stop()
+        scraper.retract()
+        chassis.distance_reset(distance_sensor_270, 90)
+        chassis.move_to_pose(Pose(121, 117), 100, reverse=True, timeout=1000)
+
+        #final move to score pos
+        chassis.turn_to_heading(0, 100)
+        chassis.distance_reset(distance_sensor_90, 90)
+        chassis.move_to_pose(Pose(94, 118), 100, reverse=True, timeout=1000)
+
+        #SCORE!!!
         hood.open()
-        intake.score_high_goal()
-        vex.wait(3000, vex.MSEC)
-        sorting_thread.stop()
+        intake.score_long_goal()
+
+        #moving to matchload #2
+        vex.wait(1500, vex.MSEC)
+        chassis.distance_reset(distance_sensor_90, 90)
+        chassis.drive_for_time(50, 300)
+        scraper.extend()
+        hood.close()
+
+        #matchloading #2
+        chassis.move_to_pose(Pose(140, 118), 50, timeout=2000)
+        chassis.distance_reset(distance_sensor_90, 90)
+        chassis.distance_reset(distance_sensor_0, 0)
+        vex.wait(200, vex.MSEC)
+
+        #moving to score pos #2
+        chassis.move_to_pose(Pose(94, 118), 100, reverse=True, timeout=1000)
+
+        #SCORE!!!
+        hood.open()
+        intake.low_vel_long_goal()
+        vex.wait(1500, vex.MSEC)
+        scraper.retract()
+
+        #park zone cross v2
+        chassis.move_to_arced_pose(Pose(135.6, 87), 100, timeout=1500)
+        print("Chassis pose @ blue cross: " + str(chassis.get_pose()))
+        chassis.turn_to_heading(277, 100, timeout=300)
+        chassis.distance_reset(distance_sensor_90, 0)
+        hood.close()
+        chassis.drive_for_time(65, 300)
+        chassis.drive_for_time(55, 1700)
+        chassis.distance_reset(distance_sensor_0, 270)
+        chassis.distance_reset(distance_sensor_90, 0)
+
+        #score the blue park blocks
+        chassis.move_to_pose(Pose(113, 24), 100, timeout=1500)
+        chassis.turn_to_heading(0, 100)
+        chassis.distance_reset(distance_sensor_270, 270)
+        chassis.move_to_pose(Pose(94, 24), 100, reverse=True, timeout=1000)
+        hood.open()
+        intake.score_long_goal()
+        vex.wait(1500, vex.MSEC)
+        chassis.distance_reset(distance_sensor_270, 270)
+
+        #pick 2nd high goal blocks up
+        chassis.move_to_arced_pose(Pose(106.5, 33.2), 100, timeout=1000)
+        hood.close()
+        chassis.turn_to_heading(135, 100, 500)
+        chassis.move_to_pose(Pose(99, 39.2), 50)
+        
+        chassis.turn_to_heading(315, 100, 900)
+        #score 2nd high goal
+        chassis.move_to_pose(Pose(81.2, 59.8), 60, reverse=True, timeout=1000)
+        print("High goal b4 turn: " + str(chassis.get_pose()))
+        chassis.turn_to_heading(315, 100, 250)
+        intake.score_low_goal()
+        chassis.drive_for_time(-30, 300)
+        intake.stop_intake()
+        print("High goal after turn: " + str(chassis.get_pose()))
+        intake.score_high_goal_without_reverse()
+        intake_sorter.wait_until_opposite_color(3000)
+        intake.stop_intake()
+        
+
+        chassis.move_to_pose(Pose(113, 24), 100, timeout=1500)
+        intake.score_long_goal()
+        hood.close()
+        scraper.extend()
+        chassis.turn_to_heading(0, 100)
+        chassis.move_to_pose(Pose(140, 24), 50, timeout=2000)
+        chassis.distance_reset(distance_sensor_270, 270)
+        chassis.distance_reset(distance_sensor_0, 0)
+        vex.wait(200, vex.MSEC)
+        chassis.move_to_pose(Pose(122, 24), 100, reverse=True, timeout=1000, in_motion_chain=True)
+        chassis.distance_reset(distance_sensor_270, 270)
+        chassis.move_to_pose(Pose(96, 9), 100, reverse=True, timeout=1000, in_motion_chain=True)
+        chassis.turn_to_heading(0, 100)
+        intake.stop_intake()
+        chassis.move_to_pose(Pose(44, 9), 100, reverse=True, timeout=2000, in_motion_chain=True)
+        scraper.retract()
+        chassis.distance_reset(distance_sensor_270, 270)
+        chassis.move_to_pose(Pose(28, 24), 100, reverse=True, timeout=1000, in_motion_chain=True)
+        chassis.turn_to_heading(180, 100)
+        chassis.distance_reset(distance_sensor_90, 270)
+        chassis.move_to_pose(Pose(48, 24), 100, reverse=True, timeout=1000)
+        hood.open()
+        intake.score_long_goal()
+        vex.wait(1500, vex.MSEC)
+        chassis.distance_reset(distance_sensor_90, 270)
+        chassis.drive_for_time(50, 300)
+        hood.close()
+        scraper.extend()
+        chassis.move_to_pose(Pose(9, 23), 50, timeout=3000)
+        chassis.distance_reset(distance_sensor_0, 180)
+        chassis.distance_reset(distance_sensor_90, 270)
+        chassis.turn_to_heading(180, 100)
+        chassis.move_to_pose(Pose(50, 23), 100, reverse=True, timeout=1500)
+        chassis.distance_reset(distance_sensor_90, 270)
+        intake.low_vel_long_goal()
+        hood.open()
+        intake.score_long_goal()
+        vex.wait(1500, vex.MSEC)
+        scraper.retract()
+        chassis.move_to_arced_pose(Pose(8, 48), 100, timeout=1000)
+        chassis.turn_to_heading(95, 100, timeout=200)
+        intake.score_long_goal()
+        scraper.extend()
+        park_zone_sense.park(60, 3000)
+
+
 
 
 
@@ -458,7 +669,7 @@ class AutoSelector:
         global SELECTED_AUTO_MACRO
         self.auto_macro = auto_macro
         SELECTED_AUTO_MACRO = "Left 8 Long Goal"
-        self.autos = ["Left 8 Long Goal", "Right 8 Long Goal", "Left 6 + 1", "Right 6 + 1", "Skills"]
+        self.autos = ["Left 8 Long Goal", "Right 8 Long Goal", "Left 6 + 1", "Right 6 + 1", "Solo AWP", "Skills"]
         self.auto_index = 0 # index of the current auto in the autos list
     
     def cycle_auto(self):
@@ -477,6 +688,8 @@ class AutoSelector:
         elif SELECTED_AUTO_MACRO == self.autos[3]:
             self.auto_macro.right_7_1()
         elif SELECTED_AUTO_MACRO == self.autos[4]:
+            self.auto_macro.sawp()
+        elif SELECTED_AUTO_MACRO == self.autos[5]:
             self.auto_macro.skills()
     
     def select_auto(self, auto_macro):
@@ -518,17 +731,12 @@ def autonomous():
     start_time = timer.time(vex.SECONDS)
 
 
-    # auto_thread = vex.Thread(autoSelector.run_selected_auto)
-
-    auto_thread = vex.Thread(autoMacro.skills_102)
+    auto_thread = vex.Thread(autoSelector.run_selected_auto)
     while True:
         if controller.buttonDown.pressing():
             auto_thread.stop()
             break
     op_control()
-
-
-    # autoSelector.auto_macro.skills()
     end_time = timer.time(vex.SECONDS)
     print("Auto time: " + str(end_time - start_time) + " seconds")
     # TEST AUTOs
@@ -539,15 +747,14 @@ def autonomous():
     # chassis.move_to_arced_pose(Pose(48, 0, 0), 100, reverse=True)
     
     # chassis.turn_to_heading(340, 100)
-    # chassis.drive_for_time(50, 1600)
-    # chassis.drive_for_time(45, 1600)
     # park_zone_sense.drive_over_park_zone_hue(55, 10000)
     # # chassis.move_to_pose(Pose(24, 0, 0), 100, in_motion_chain=True)
     # # chassis.move_to_pose(Pose(30, 48, 0), 40)
-    # # chassis.move_to_pose(Pose(48, 0, 0), 100, reverse=False)
+    # chassis.move_to_pose(Pose(30, -24, 0), 100, reverse=True)
     # chassis.turn_to_heading(90, 100)
     run_opcontrol = True
 
+controller.buttonUp.pressed(toggle_alliance_color)
 controller.buttonLeft.pressed(autonomous)
 controller.buttonRight.pressed(start_auto_tracking)
 

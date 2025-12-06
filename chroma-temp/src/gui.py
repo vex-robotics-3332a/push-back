@@ -30,9 +30,16 @@ class GUI:
     
     def print_at(self, text: str, x: int, y: int):
         self.brain.screen.print_at(text, x=x, y=y)
+    
+    def clear_row(self, row):
+        self.brain.screen.clear_row(row)
+
+    def clear(self):
+        self.brain.screen.clear_screen()
 
     def render_task(self):
         while True:
+            self.clear()
             self.update_buttons()
             self.update_infoboxes()
             for to_render in self.to_render.values():
@@ -40,8 +47,6 @@ class GUI:
             self.brain.screen.render()
             vex.wait(10, vex.MSEC)
     
-    def clear(self):
-        self.brain.screen.clear_screen()
 
 class Rectangle:
     def __init__(self,
@@ -81,7 +86,7 @@ class InfoBox:
         self.gui.brain.screen.set_pen_color(self.tag_color)
 
         #clear text box
-        self.gui.print_at("", self.x, self.y)
+        self.gui.clear_row(self.x)
         self.gui.print_at(self.tag + ": " + str(self.value), self.x, self.y)
     
     def update_value(self):
