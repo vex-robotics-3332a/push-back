@@ -44,17 +44,27 @@ class DriveWrapper:
         
         for motor in self.right_motor_group:
             motor.set_stopping(self.brake_mode)
+    
+    def get_left_degrees(self) -> float:
+        total = 0
+        for motor in self.left_motor_group:
+            total += motor.position(vex.DEGREES)
+        return total / len(self.left_motor_group)
+
+    def get_right_degrees(self) -> float:
+        total = 0
+        for motor in self.right_motor_group:
+            total += motor.position(vex.DEGREES)
+        return total / len(self.right_motor_group)
 
 
     def get_left_distance_traveled(self) -> float:
-        travel = self.left_motor_group[0].position(vex.DEGREES)
-        wheel_circumference = self.wheel_diameter * math.pi
-        return (travel/360) * self.gear_ratio * wheel_circumference 
+        return (self.get_left_degrees()/360) * self.gear_ratio * (self.wheel_diameter * math.pi)
 
     def get_right_distance_traveled(self) -> float:
-        travel = self.right_motor_group[0].position(vex.DEGREES)
-        wheel_circumference = self.wheel_diameter * math.pi
-        return (travel/360) * wheel_circumference
+        return (self.get_right_degrees()/360) * self.gear_ratio * (self.wheel_diameter * math.pi)
+
+    
 
     def stop_left(self) -> None:
         for motor in self.left_motor_group:
@@ -101,3 +111,14 @@ class DriveWrapper:
             self.stop_right()
         else:
             self.spin_right(right_speed)
+    
+    #For odom
+        
+    def position(self):
+        return (self.get_left_degrees() + self.get_right_degrees()) / 2
+    
+    def reset_position(self):
+        for motor in self.left_motor_group:
+            motor.reset_position()
+        for motor in self.right_motor_group:
+            motor.reset_position()

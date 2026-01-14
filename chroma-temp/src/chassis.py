@@ -1,7 +1,7 @@
 from localization import Localization
 from motion_control import MotionControl
 from hal.drivetrain import DriveWrapper
-from helpers import CartesianVector, angle_difference
+from helpers import CartesianVector, angle_difference, Pose
 import vex
 import math
 
@@ -14,7 +14,7 @@ class Chassis:
         self.linear_early_exit_range = 1
         self.angular_early_exit_range = 2
         self.angular_clamp_distance = 7
-
+        self.max_clamped_speed = 0
         self.drive_rate_per_second = 48
 
     
@@ -27,7 +27,7 @@ class Chassis:
     def distance_reset(self, distance_sensor, wall):
         pose = self.get_pose()
         self.set_pose(distance_sensor.get_pose(pose.heading, wall, pose))
-    
+
     def track_along_wall(self, distance_sensor, wall):
         while True:
             self.distance_reset(distance_sensor, wall)
@@ -80,7 +80,7 @@ class Chassis:
         timeout_timer = vex.Timer()
         self.motion_control.reset_pid()
         robot_pose = self.localization.pose
-        error = self.motion_control.get_signed_distance(robot_pose, desired_pose)
+        error = robot_pose.signed_distance_to(desired_pose)
         initial_error = error
         if timeout != None:
             autoTimeout = timeout
@@ -98,14 +98,14 @@ class Chassis:
                 break
 
             robot_pose = self.localization.pose
-            error = self.motion_control.get_signed_distance(robot_pose, desired_pose)
+            error = robot_pose.signed_distance_to(desired_pose)
             motion_vector = self.motion_control.get_arced_motion(speed, robot_pose, desired_pose, reverse)
 
             linear_speed = motion_vector.x
             horizontal_speed = motion_vector.y
                     
             if abs(error) < self.angular_clamp_distance:
-                horizontal_speed = 0
+                horizonal_speed = self.motion_control.clamp(self.max_clamped_speed, horizonal_speed)
 
             if in_motion_chain and abs(error) > abs(initial_error/3):
                 #if it's in a motion chain, any good PID should reach max speed at ~a third of the way. Stops PID from scaling down
@@ -125,36 +125,42 @@ class Chassis:
         timeout_timer = vex.Timer()
         self.motion_control.reset_pid()
         robot_pose = self.localization.pose
-        error = self.motion_control.get_signed_distance(robot_pose, desired_pose)
+        error = robot_pose.signed_distance_to(desired_pose)
+
         if timeout != None:
             autoTimeout = timeout
         else:
             autoTimeout = abs(error)/self.drive_rate_per_second * 2 * 1000
 
-        has_reached_max_speed = False
+        speed_latch = False
         initial_angle = math.degrees(math.atan2(desired_pose.y - robot_pose.y, desired_pose.x - robot_pose.x))
         while timeout_timer.time(vex.MSEC) < autoTimeout:
 
-            #Please test new exit condition @home
+            #exit condition
             rel_vec = CartesianVector(robot_pose.x - desired_pose.x, robot_pose.y - desired_pose.y).rotate(-initial_angle)
             if rel_vec.x + self.linear_early_exit_range >= 0:
                 break
 
+            #grabbing distances
             robot_pose = self.localization.pose
-            error = self.motion_control.get_signed_distance(robot_pose, desired_pose)
-            motion_vector = self.motion_control.get_linear_motion(speed, robot_pose, desired_pose, reverse)
+            error = robot_pose.signed_distance_to(desired_pose)
 
+            #grabbing speeds
+            motion_vector = self.motion_control.get_linear_motion(speed, robot_pose, desired_pose, reverse)
             linear_speed = motion_vector.x
             horizontal_speed = motion_vector.y
-                    
-            if abs(error) < self.angular_clamp_distance:
-                horizontal_speed = 0
 
-            has_reached_max_speed = speed - linear_speed < 5 or has_reached_max_speed
-            #reached max speed, don't ramp down from here if in motion chain
-            if in_motion_chain and has_reached_max_speed:
+            
+            #angular clamp
+            if abs(error) < self.angular_clamp_distance:
+                horizontal_speed = self.motion_control.clamp(self.max_clamped_speed, horizontal_speed)
+
+            #speed latch for motion chain
+            speed_latch = speed - linear_speed < 15 or speed_latch
+            if in_motion_chain and speed_latch:
                 linear_speed = speed
 
+            #angular clamp
             self.drive_wrapper.spin_left_v(linear_speed - horizontal_speed)
             self.drive_wrapper.spin_right_v(linear_speed + horizontal_speed)
             vex.wait(10, vex.MSEC)
@@ -162,6 +168,71 @@ class Chassis:
         if not in_motion_chain:
             self.drive_wrapper.stop_left()
             self.drive_wrapper.stop_right()
+    
+    def _calculate_carrot_pose(self, carrot_lead, distance, desired_pose):
+        x_off = math.cos(desired_pose.heading) * carrot_lead
+        y_off = math.sin(desired_pose.heading) * carrot_lead
+        return Pose(desired_pose.x - x_off, desired_pose.y - y_off)
+    
+    def boomerang(self, desired_pose, speed,  carrot_lead, snap_distance=7, reverse=False, timeout=None, in_motion_chain=False):
+        print("Boomerang'ing to: " + str(desired_pose))
+        self.motion_control.reset_pid()
+        timeout_timer = vex.Timer()
+        robot_pose = self.localization.pose
+        distance_to_desired_pose = robot_pose.signed_distance_to(desired_pose)
+        carrot_pose = self._calculate_carrot_pose(carrot_lead, distance_to_desired_pose, desired_pose)
+
+        if timeout != None:
+            autoTimeout = timeout
+        else:
+            autoTimeout = abs(distance_to_desired_pose)/self.drive_rate_per_second * 2 * 1000
+        
+        while timeout_timer.time(vex.MSEC) < autoTimeout:
+            #Grabbing distances
+            robot_pose = self.localization.pose
+            distance_to_desired_pose = robot_pose.signed_distance_to(desired_pose)
+            distance_to_carrot_pose = robot_pose.signed_distance_to(carrot_pose)
+            print("carrot pose: " + str(carrot_pose))
+
+            #grabbing speeds
+            if distance_to_carrot_pose < snap_distance:
+                horizonal_speed = self.motion_control.get_linear_motion(speed, robot_pose, desired_pose, reverse).y
+                is_following_carrot = False
+            else:
+                horizonal_speed = self.motion_control.get_linear_motion(speed, robot_pose, carrot_pose, reverse).y
+                is_following_carrot = True
+            linear_speed = self.motion_control.get_linear_motion(speed, robot_pose, desired_pose, reverse).x
+
+            #exit condition
+            rel_vec = CartesianVector(robot_pose.x - desired_pose.x, robot_pose.y - desired_pose.y).rotate(-robot_pose.angle_to(desired_pose))
+            
+            if rel_vec.x + self.linear_early_exit_range >= 0:
+                break
+            
+            #angular clamp
+            if abs(distance_to_desired_pose) < self.angular_clamp_distance and not is_following_carrot:
+                horizonal_speed = self.motion_control.clamp(self.max_clamped_speed, horizonal_speed)
+
+            self.drive_wrapper.spin_left_v(linear_speed - horizonal_speed)
+            self.drive_wrapper.spin_right_v(linear_speed + horizonal_speed)
+            vex.wait(10, vex.MSEC)
+        
+        if not in_motion_chain:
+            self.drive_wrapper.stop_left()
+            self.drive_wrapper.stop_right()
+
+            
+
+            
+
+
+            
+
+
+            
+            
+
+
         
         
         

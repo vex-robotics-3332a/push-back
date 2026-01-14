@@ -9,7 +9,7 @@
 
 # Library imports
 import vex
-from odom import TrackingWheels, TrackingWheel, DriveTracker
+from odom import Odometry, TrackingWheel, DriveTracker
 from localization import Localization
 from helpers import Pose
 from lidar import DistanceSensor
@@ -34,13 +34,13 @@ controller=vex.Controller()
 gui = GUI(brain)
 #Drivewrapper setup
 
-left_motor_a = vex.Motor(vex.Ports.PORT12, vex.GearSetting.RATIO_6_1, True)
+left_motor_a = vex.Motor(vex.Ports.PORT12, vex.GearSetting.RATIO_6_1, False)
 left_motor_b = vex.Motor(vex.Ports.PORT13, vex.GearSetting.RATIO_6_1, True)
-left_motor_c = vex.Motor(vex.Ports.PORT14, vex.GearSetting.RATIO_6_1, False)
+left_motor_c = vex.Motor(vex.Ports.PORT14, vex.GearSetting.RATIO_6_1, True)
 
-right_motor_a = vex.Motor(vex.Ports.PORT17, vex.GearSetting.RATIO_6_1, True)
+right_motor_a = vex.Motor(vex.Ports.PORT17, vex.GearSetting.RATIO_6_1, False)
 right_motor_b = vex.Motor(vex.Ports.PORT18, vex.GearSetting.RATIO_6_1, False)
-right_motor_c = vex.Motor(vex.Ports.PORT19, vex.GearSetting.RATIO_6_1, False) 
+right_motor_c = vex.Motor(vex.Ports.PORT19, vex.GearSetting.RATIO_6_1, True) 
 
 drivetrain = DriveWrapper(
                         left_motor_group=(left_motor_a, left_motor_b, left_motor_c),
@@ -52,26 +52,24 @@ drivetrain = DriveWrapper(
                         brake_mode=vex.BrakeType.HOLD)
 
 #Localization setup configuration
-imu = Imu(vex.Inertial(vex.Ports.PORT1))
+imu = Imu(vex.Inertial(vex.Ports.PORT11))
 
 # Distance sensors (hardware) and offsets aligned to simulator
 distance_sensor_0 = DistanceSensor(vex.Distance(vex.Ports.PORT7), Pose(6.6, -2.7, 0))
 distance_sensor_90 = DistanceSensor(vex.Distance(vex.Ports.PORT8), Pose(4.25, 5, 90))
-# Unused for now due to mounting issues
 # distance_sensor_180 = DistanceSensor(vex.Distance(vex.Ports.PORT9), Pose(-3.75, -3.125, 180))
 distance_sensor_270 = DistanceSensor(vex.Distance(vex.Ports.PORT10), Pose(4.25, -5, 270))
 
+#Odometry
+driveTracker = TrackingWheel(
+    encoder=drivetrain,
+    wheel_diameter=3.27,
+    offset=0,
+    gear_ratio=36/48)
 
-linear_tracker = TrackingWheel(
-    encoder=vex.Rotation(vex.Ports.PORT6),
-    wheel_diameter=2,
-    offset=3/8)
+odometry = Odometry(
+    linear_tracker=driveTracker)
 
-odometry = TrackingWheels(
-    linear_tracker=linear_tracker)
-
-SELECTED_AUTO_MACRO = None
-ALLIANCE_COLOR = vex.Color.RED
 
 localization = Localization(odometry=odometry, imu=imu)
 run_opcontrol = True
@@ -92,9 +90,15 @@ chassis = Chassis(
     localization=localization,
     motion_control=motion_control)
 
+'''
+- - - - -
+SUBSYSTEMS:
+- - - - -
+'''
+
 #Intake
 intake = Intake(
-    first_stage=vex.Motor(vex.Ports.PORT2, vex.GearSetting.RATIO_6_1, True),
+    first_stage=vex.Motor(vex.Ports.PORT2, vex.GearSetting.RATIO_6_1, False),
     second_stage=vex.Motor(vex.Ports.PORT3, vex.GearSetting.RATIO_6_1, True),
     scoring_stage=vex.Motor(vex.Ports.PORT4, vex.GearSetting.RATIO_6_1, False))
 
@@ -118,6 +122,10 @@ descore = Descore(
 #park cross thing
 park_zone_sensor = vex.Optical(vex.Ports.PORT9)
 park_zone_sense = ParkZoneSense(park_zone_sensor, chassis)
+
+#state variables
+SELECTED_AUTO_MACRO = None
+ALLIANCE_COLOR = vex.Color.RED
 
 # chassis.initialize(Pose(24, 48, 0))
 
@@ -190,7 +198,7 @@ class AutoMacros:
         intake.score_long_goal()
         scraper.extend()
         chassis.turn_to_heading(180, 100, timeout=300)
-        chassis.move_to_pose(Pose(9, 23.5), 50, timeout=1000)
+        chassis.move_to_pose(Pose(9, 24.5), 50, timeout=1000)
         chassis.distance_reset(distance_sensor_90, 270)
         chassis.distance_reset(distance_sensor_0, 180)
         vex.wait(250, vex.MSEC)
@@ -260,8 +268,7 @@ class AutoMacros:
 
         intake.score_long_goal()
         chassis.move_to_pose(Pose(56.7, 43.5), 50)
-        chassis.move_to_pose(Pose(63.8, 30.2), 60, timeout=1000)
-        scraper.extend()
+        chassis.move_to_pose(Pose(64, 29.2), 60, timeout=1000)
         vex.wait(500, vex.MSEC)
         chassis.move_to_pose(Pose(56, 51), 50, reverse=True)
         chassis.turn_to_heading(220, 100)
@@ -280,6 +287,10 @@ class AutoMacros:
         vex.wait(200, vex.MSEC)
         chassis.move_to_pose(Pose(50, 23.5), 100, reverse=True, timeout=1000)
         hood.open()
+        vex.wait(1000, vex.MSEC)
+        chassis.move_to_pose(Pose(45, 23.5), 100, timeout=1000)
+        hood.close()
+        chassis.move_to_pose(Pose(50, 23.5), 100, reverse=True, timeout=1000)
     
     def left_7_1(self):
         chassis.initialize(Pose(21.5, 86.5, 0))
@@ -309,6 +320,10 @@ class AutoMacros:
         vex.wait(200, vex.MSEC)
         chassis.move_to_pose(Pose(48, 116), 100, reverse=True, timeout=1000)
         hood.open()
+        vex.wait(1200, vex.MSEC)
+        chassis.move_to_pose(Pose(45, 23.5), 100, timeout=1000)
+        hood.close()
+        chassis.move_to_pose(Pose(50, 23.5), 100, reverse=True, timeout=1000)
     
     def right_7_1(self):
         chassis.initialize(Pose(21.5, 54.75, 0))
@@ -326,6 +341,7 @@ class AutoMacros:
         chassis.move_to_pose(Pose(49, 47.3), 100)
         chassis.turn_to_heading(45, 100)
         scraper.retract()
+        vex.wait(300, vex.MSEC)
         chassis.move_to_pose(Pose(61, 61), 100, timeout=1000)
         intake.score_low_goal()
         vex.wait(1200, vex.MSEC)
@@ -722,7 +738,8 @@ def start_auto_tracking():
     # chassis.initialize(Pose(21.5, 54.75, 0))
 
     #SKILLS 102
-    chassis.initialize(Pose(7.75, 52.5, 90))
+    # chassis.initialize(Pose(7.75, 52.5, 90))
+    chassis.initialize(Pose(0, 0, 0))
     chassis.start_localization()
 
 def autonomous():
@@ -732,27 +749,23 @@ def autonomous():
     start_time = timer.time(vex.SECONDS)
 
 
-    auto_thread = vex.Thread(autoSelector.run_selected_auto)
-    while True:
-        if controller.buttonDown.pressing():
-            auto_thread.stop()
-            break
-    op_control()
-    end_time = timer.time(vex.SECONDS)
-    print("Auto time: " + str(end_time - start_time) + " seconds")
+
+    #OVERRIDE CODE
+    # auto_thread = vex.Thread(autoSelector.run_selected_auto)
+    # while True:
+    #     if controller.buttonDown.pressing():
+    #         auto_thread.stop()
+    #         break
+    # op_control()
+    # end_time = timer.time(vex.SECONDS)
+    # print("Auto time: " + str(end_time - start_time) + " seconds")
+
     # TEST AUTOs
-    # chassis.initialize(Pose(0, 0, 180))
-    # chassis.start_localization()
-    # chassis.set_brake_mode(vex.BrakeType.HOLD)
-    # chassis.move_to_arced_pose(Pose(24, -12, 0), 100, reverse=True, in_motion_chain=True)
-    # chassis.move_to_arced_pose(Pose(48, 0, 0), 100, reverse=True)
-    
-    # chassis.turn_to_heading(340, 100)
-    # park_zone_sense.drive_over_park_zone_hue(55, 10000)
-    # # chassis.move_to_pose(Pose(24, 0, 0), 100, in_motion_chain=True)
-    # # chassis.move_to_pose(Pose(30, 48, 0), 40)
-    # chassis.move_to_pose(Pose(30, -24, 0), 100, reverse=True)
-    # chassis.turn_to_heading(90, 100)
+    chassis.initialize(Pose(0, 0, 0))
+    chassis.start_localization()
+    chassis.set_brake_mode(vex.BrakeType.HOLD)
+
+    chassis.boomerang(Pose(24, 24, 90), 100, 2, snap_distance=8)
     run_opcontrol = True
 
 controller.buttonUp.pressed(toggle_alliance_color)

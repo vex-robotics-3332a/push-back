@@ -1,4 +1,4 @@
-from helpers import CartesianVector, angle_difference, convert_to_360
+from helpers import CartesianVector, angle_difference, normalize_to_360
 import math
 
 class PID:
@@ -14,14 +14,32 @@ class PID:
         self.previous_power = 0
         self.delta_time = 10 
 
+        self.was_previous_power_set = False
+        self.is_locked = False
+        self.locked_power = 0
+
     def reset(self):
         self.previous_error = 0
         self.previous_integral = 0
-        self.previous_power = 0
+        if not self.was_previous_power_set:
+            #we've set a previous power, i.e for something like motion chain, so do not change this
+            self.previous_power = 0
+            self.was_previous_power_set = True
+        self.output_power = self.previous_power
+        self.is_locked = False
+        self.locked_power = 0
+    
+    def set_inital_output_power(self, output_power):
+        self.output_power = output_power
+        self.previous_power = output_power
+        self.was_previous_power_set = True
     
     def get_power(self, error, scaler=1):
-        #scaler should be percentage speed/100 if this is used for 
-        
+        #My coach did advise me to add a scaler to PID of current speed/100 (so changes remain as a consistent percentage)
+        #but I've never found it necessary 
+
+        #Locked value (i.e for motion chain)
+        if self.locked_power: return self.locked_power
 
         proportional = error * self.kp
         integral = (self.previous_integral + error) * self.ki
@@ -39,7 +57,13 @@ class PID:
         self.previous_power = output_power
         self.previous_integral = integral/self.ki if self.ki != 0 else integral
         self.previous_error = error
-        return output_power
+        self.output_power = output_power
+        return self.output_power
+    
+    def lock_pid(self, power):
+        #Locks the PID at a certain power output. Useful for motion chain.
+        self.is_locked = True
+        self.locked_power = power
     
 
 
@@ -62,19 +86,6 @@ class MotionControl:
             right_power * 12700/right_power
         
         return left_power, right_power
-
-
-    
-    def get_signed_distance(self, starting_pose, desired_pose):
-        distance = math.sqrt((desired_pose.x - starting_pose.x)**2 + (desired_pose.y - starting_pose.y)**2)
-
-        line_angle = convert_to_360(math.degrees(math.atan2(desired_pose.y - starting_pose.y, desired_pose.x - starting_pose.x)))
-
-        heading_error = angle_difference(starting_pose.heading, line_angle)
-        if abs(heading_error) > 90:
-            distance *= -1
-        
-        return distance
     
     def reset_pid(self):
         if self.linear_pid:
@@ -96,7 +107,6 @@ class MotionControl:
         global_error_vec = global_error_vec.rotate(-current_pose.heading)
         linear_error = global_error_vec.x
         horizontal_error = global_error_vec.y
-        delta_heading = convert_to_360(math.degrees(math.atan2(desired_pose.y - current_pose.y, desired_pose.x - current_pose.x))) - current_pose.heading
         linear_vel = self.linear_pid.get_power(linear_error)
         horizontal_vel = self.horizontal_pid.get_power(horizontal_error)
         if abs(linear_vel) > max_speed:
@@ -104,15 +114,14 @@ class MotionControl:
         return CartesianVector(linear_vel, horizontal_vel) 
     
     def get_linear_motion(self, max_speed, current_pose, desired_pose, reverse):
-        desired_heading = convert_to_360(math.degrees(math.atan2(desired_pose.y - current_pose.y, desired_pose.x - current_pose.x)))
+        desired_heading = current_pose.angle_to(desired_pose)
         if reverse:
             # Reverse orientation: face 180° opposite to the target bearing
-            delta_heading = angle_difference(current_pose.heading, desired_heading + 180)
+            horizontal_error = angle_difference(current_pose.heading, desired_heading + 180)
         else:
-            delta_heading = angle_difference(current_pose.heading, desired_heading)
+            horizontal_error = angle_difference(current_pose.heading, desired_heading)
 
-        linear_error = self.get_signed_distance(current_pose, desired_pose) * math.cos(math.radians(delta_heading))
-        horizontal_error = delta_heading
+        linear_error = current_pose.signed_distance_to(desired_pose) * math.cos(math.radians(horizontal_error))
         linear_vel = self.linear_pid.get_power(linear_error)
         horizontal_vel = self.angular_pid.get_power(horizontal_error)
 
@@ -122,14 +131,14 @@ class MotionControl:
         return CartesianVector(linear_vel, horizontal_vel)
     
     def get_arced_motion(self, max_speed, current_pose, desired_pose, reverse):
-        desired_heading = convert_to_360(math.degrees(math.atan2(desired_pose.y - current_pose.y, desired_pose.x - current_pose.x)))
+        desired_heading = normalize_to_360(math.degrees(math.atan2(desired_pose.y - current_pose.y, desired_pose.x - current_pose.x)))
         if reverse:
             # Reverse orientation: face 180° opposite to the target bearing
             delta_heading = angle_difference(current_pose.heading, desired_heading + 180)
         else:
             delta_heading = angle_difference(current_pose.heading, desired_heading)
 
-        linear_error = self.get_signed_distance(current_pose, desired_pose) * (1 - (abs(delta_heading)/90))
+        linear_error = current_pose.signed_distance_to(desired_pose) * (1 - (abs(delta_heading)/90))
         horizontal_error = delta_heading
         linear_vel = self.linear_pid.get_power(linear_error)
         horizontal_vel = self.angular_pid.get_power(horizontal_error)
@@ -138,6 +147,9 @@ class MotionControl:
             linear_vel = max_speed * linear_vel/abs(linear_vel)
 
         return CartesianVector(linear_vel, horizontal_vel)
+    
+    def clamp(self, max_clamped_speed, speed):
+        return max_clamped_speed * speed/abs(speed) if abs(speed) > max_clamped_speed else speed
 
         
         

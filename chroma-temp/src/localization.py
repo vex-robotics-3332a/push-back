@@ -1,4 +1,4 @@
-from odom import TrackingWheels, TrackingWheel
+from odom import Odometry, TrackingWheel
 from hal.imu import Imu
 from helpers import Pose, angle_difference
 import vex

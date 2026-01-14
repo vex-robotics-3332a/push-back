@@ -1,24 +1,6 @@
 import math
 from helpers import PolarVector, average_angle, angle_difference
 
-
-
-class DriveTracker:
-    def __init__(self, motors, gear_ratio):
-        #basic drivetrain wrapper to interace with a drivetrain side for odometry purposes
-        self.motors = motors
-        self.gear_ratio = gear_ratio
-    
-    def position(self):
-        position = 0
-        for motor in self.motors:
-            position += motor.position()
-        return position/len(self.motors) * self.gear_ratio
-    
-    def reset_position(self):
-        for motor in self.motors:
-            motor.reset_position()
-
 class NullTracker:
     #Blank tracker to represent no tracking in an axis (i.e no lateral wheel)
     def __init__(self):
@@ -31,14 +13,15 @@ class NullTracker:
         pass
 
 class TrackingWheel:
-    def __init__(self, encoder, wheel_diameter, offset):
+    def __init__(self, encoder, wheel_diameter, offset, gear_ratio=1):
         self.encoder = encoder
         self.wheel_diameter = wheel_diameter
         self.previous_travel = 0
         self.offset = offset
+        self.gear_ratio = gear_ratio
 
     def _get_travel(self):
-        return self.encoder.position()/360 * self.wheel_diameter * math.pi
+        return self.encoder.position()/360 * self.wheel_diameter * math.pi * self.gear_ratio
     
     def get_chord_length(self, start_theta, end_theta):
         #Takes the length of the arc, the robot's start theta (or heading) and end theta, returns chord length
@@ -60,7 +43,7 @@ class TrackingWheel:
         self.previous_travel = 0
         self.encoder.reset_position()
     
-class TrackingWheels:
+class Odometry:
     def __init__(self, linear_tracker=NullTracker(), horizontal_tracker=NullTracker()):
         self.linear_tracker = linear_tracker
         self.horizontal_tracker = horizontal_tracker

@@ -1,5 +1,5 @@
 import vex #Imports a vex stub
-from odom import TrackingWheel, TrackingWheels
+from odom import TrackingWheel, Odometry
 import math
 '''
 Before running tests, run:
@@ -26,7 +26,7 @@ def test_local_frame_vectors():
     linear_tracker = create_stub_tracker(10, 2)
     horizontal_tracker = create_stub_tracker(5, 2)
 
-    odometry = TrackingWheels(
+    odometry = Odometry(
         linear_tracker,  # Pass as positional argument, not keyword
         horizontal_tracker=horizontal_tracker,
     )
@@ -40,7 +40,7 @@ def test_global_frame_vectors():
     linear_tracker = create_stub_tracker(10, 2)
     horizontal_tracker = create_stub_tracker(5, 2)
 
-    odometry = TrackingWheels(
+    odometry = Odometry(
         linear_tracker,  # Pass as positional argument, not keyword
         horizontal_tracker=horizontal_tracker
     )

@@ -2,7 +2,7 @@ import vex
 from helpers import Pose
 from hal.imu import Imu
 from localization import Localization
-from odom import TrackingWheels
+from odom import Odometry
 from motion_control import MotionControl
 
 '''
@@ -13,7 +13,7 @@ export PYTHONPATH=~/code/vex/push-back/chroma-temp/src
 
 def create_testing_control_unit(robot_pose):
     #Heading doesnt really matter since err is represented as a vector
-    odometry = TrackingWheels() #blank odom
+    odometry = Odometry() #blank odom
     imu = Imu(vex.Inertial(vex.Ports.PORT1))
 
     localization = Localization(

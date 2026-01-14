@@ -72,6 +72,17 @@ class Pose:
         self.y = y if y is not None else self.y
         self.heading = heading if heading != None else self.heading
     
+    def angle_to(self, pose):
+        return normalize_to_360(math.degrees(math.atan2(pose.y - self.y, pose.x - self.x)))
+    
+    def signed_distance_to(self, pose):
+        distance = math.sqrt((pose.x - self.x)**2 + (pose.y - self.y)**2)
+        line_angle = normalize_to_360(math.degrees(math.atan2(pose.y - self.y, pose.x - self.x)))
+        heading_error = angle_difference(self.heading, line_angle)
+        if abs(heading_error) > 90:
+            distance *= -1
+        return distance
+
     def __add__(self, pose):
         return Pose(self.x + pose.x, self.y + pose.y, self.heading + pose.heading)
     
@@ -92,7 +103,7 @@ def angle_difference(theta_1, theta_2):
         diff += 360
     return diff
 
-def convert_to_360(theta):
+def normalize_to_360(theta):
     return theta % 360 
 
 def convert_to_180(theta):
@@ -100,8 +111,8 @@ def convert_to_180(theta):
 
 
 def average_angle(theta_1, theta_2):
-    theta_1 = convert_to_360(theta_1)
-    theta_2 = convert_to_360(theta_2)    
+    theta_1 = normalize_to_360(theta_1)
+    theta_2 = normalize_to_360(theta_2)    
     diff = angle_difference(theta_1, theta_2)
     result = theta_1 + diff / 2
-    return convert_to_360(result)
+    return normalize_to_360(result)
