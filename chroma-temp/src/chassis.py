@@ -75,6 +75,15 @@ class Chassis:
             vex.wait(10, vex.MSEC)
         self.drive_wrapper.stop_left()
         self.drive_wrapper.stop_right()
+    
+    def arc_for_time(self, speed_l, speed_r, time):
+        time_timer = vex.Timer()
+        self.drive_wrapper.spin_left_v(speed_l)
+        self.drive_wrapper.spin_right_v(speed_r)
+        while time_timer.time(vex.MSEC) < time:
+            vex.wait(10, vex.MSEC)
+        self.drive_wrapper.stop_left()
+        self.drive_wrapper.stop_right()
 
     def move_to_arced_pose(self, desired_pose, speed, reverse = False, timeout=None, in_motion_chain=False):
         timeout_timer = vex.Timer()

@@ -55,10 +55,10 @@ drivetrain = DriveWrapper(
 imu = Imu(vex.Inertial(vex.Ports.PORT11))
 
 # Distance sensors (hardware) and offsets aligned to simulator
-distance_sensor_0 = DistanceSensor(vex.Distance(vex.Ports.PORT7), Pose(6.6, -2.7, 0))
-distance_sensor_90 = DistanceSensor(vex.Distance(vex.Ports.PORT8), Pose(4.25, 5, 90))
+distance_sensor_0 = DistanceSensor(vex.Distance(vex.Ports.PORT7), Pose(4.625, 4, 0))
+distance_sensor_90 = DistanceSensor(vex.Distance(vex.Ports.PORT8), Pose(-4.875, 4.25, 90))
 # distance_sensor_180 = DistanceSensor(vex.Distance(vex.Ports.PORT9), Pose(-3.75, -3.125, 180))
-distance_sensor_270 = DistanceSensor(vex.Distance(vex.Ports.PORT10), Pose(4.25, -5, 270))
+distance_sensor_270 = DistanceSensor(vex.Distance(vex.Ports.PORT10), Pose(-4.25, -4.25, 270))
 
 #Odometry
 driveTracker = TrackingWheel(
@@ -104,7 +104,7 @@ intake = Intake(
 
 intake_sorter = IntakeSorter(
     intake=intake,
-    sorter=vex.Optical(vex.Ports.PORT11),
+    sorter=vex.Optical(vex.Ports.PORT1),
     alliance_color=vex.Color.RED)
 
 #Blocker
@@ -742,6 +742,9 @@ def start_auto_tracking():
     chassis.initialize(Pose(0, 0, 0))
     chassis.start_localization()
 
+def test_dsr():
+    chassis.distance_reset(distance_sensor_0, 90)
+
 def autonomous():
     global run_opcontrol
     run_opcontrol = False
@@ -761,12 +764,44 @@ def autonomous():
     # print("Auto time: " + str(end_time - start_time) + " seconds")
 
     # TEST AUTOs
-    chassis.initialize(Pose(0, 0, 0))
+    chassis.initialize(Pose(0, 0, 180))
     chassis.start_localization()
     chassis.set_brake_mode(vex.BrakeType.HOLD)
 
-    chassis.boomerang(Pose(24, 24, 90), 100, 2, snap_distance=8)
+    intake.score_long_goal()
+    chassis.drive_for_time(20, 400)
+    vex.wait(500, vex.MSEC)
+    chassis.arc_for_time(40, 50, 600)
+    for _ in range(3):
+        chassis.arc_for_time(-30, 70, 150)
+        chassis.arc_for_time(70, -30, 150)
+    vex.wait(500, vex.MSEC)
+    chassis.turn_to_heading(180, 100, timeout=100)
+    chassis.drive_for_time(-50, 700)
+    chassis.distance_reset(distance_sensor_0, 180)
+    chassis.distance_reset(distance_sensor_270, 90)
+    vex.wait(500, vex.MSEC)
+    chassis.turn_to_heading(90, 100, timeout=200)
+    chassis.move_to_pose(Pose(24, 116), 80, timeout=1000)
+    vex.wait(200, vex.MSEC)
+    chassis.distance_reset(distance_sensor_0, 90)
+    chassis.distance_reset(distance_sensor_90, 180)
+    # chassis.turn_to_heading(315, 100, timeout=400)
+    # chassis.move_to_pose(Pose(49, 95), 50, timeout=1000)
+    # scraper.extend()
+    # chassis.turn_to_heading(225, 100, timeout=200)
+    # chassis.move_to_pose(Pose(58.5, 84), 50, timeout=1000, reverse=True)
+    # intake.score_high_goal_skills()
+
+
+
+    # chassis.distance_reset(distance_sensor_0, 90)
+    # chassis.distance_reset(distance_sensor_90, 180)
+    # print("Pose after cross: " + str(chassis.get_pose()))
+    # chassis.move_to_arced_pose(Pose(5, 98), 100, in_motion_chain=True)
     run_opcontrol = True
+    vex.wait(200, vex.MSEC)
+    chassis.set_brake_mode(vex.BrakeType.COAST)
 
 controller.buttonUp.pressed(toggle_alliance_color)
 controller.buttonLeft.pressed(autonomous)
