@@ -2,12 +2,13 @@ from helpers import CartesianVector, angle_difference, normalize_to_360
 import math
 
 class PID:
-    def __init__(self, Kp, Ki, Kd, slew=float("inf")):
+    def __init__(self, Kp, Ki, Kd, slew=float("inf"), min_power=0):
         #I never use Ki so good luck with that (and anti-windup idfk what that does)
         self.kp = Kp
         self.ki = Ki
         self.kd = Kd
         self.slew = slew
+        self.min_power = min_power
         
         self.previous_error = 0
         self.previous_integral = 0
@@ -46,6 +47,9 @@ class PID:
         derivative = (error - self.previous_error) * self.kd
         output_power = (proportional + integral + derivative) * scaler
 
+        if abs(output_power) < self.min_power:
+            output_power = self.min_power * output_power/abs(output_power)
+
         power_change = output_power - self.previous_power
         if abs(power_change) > self.slew:
             # print("Slew limit hit")
@@ -64,6 +68,10 @@ class PID:
         #Locks the PID at a certain power output. Useful for motion chain.
         self.is_locked = True
         self.locked_power = power
+    
+    def unlock_pid(self):
+        self.is_locked = False
+        self.locked_power = 0
     
 
 

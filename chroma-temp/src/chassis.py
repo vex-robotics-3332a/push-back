@@ -12,7 +12,7 @@ class Chassis:
         self.motion_control = motion_control
         self.localization_task_started = False
         self.linear_early_exit_range = 1
-        self.angular_early_exit_range = 2
+        self.angular_early_exit_range = 5
         self.angular_clamp_distance = 7
         self.max_clamped_speed = 0
         self.drive_rate_per_second = 48
@@ -114,7 +114,7 @@ class Chassis:
             horizontal_speed = motion_vector.y
                     
             if abs(error) < self.angular_clamp_distance:
-                horizonal_speed = self.motion_control.clamp(self.max_clamped_speed, horizonal_speed)
+                horizontal_speed = self.motion_control.clamp(self.max_clamped_speed, horizontal_speed)
 
             if in_motion_chain and abs(error) > abs(initial_error/3):
                 #if it's in a motion chain, any good PID should reach max speed at ~a third of the way. Stops PID from scaling down
@@ -179,8 +179,8 @@ class Chassis:
             self.drive_wrapper.stop_right()
     
     def _calculate_carrot_pose(self, carrot_lead, distance, desired_pose):
-        x_off = math.cos(desired_pose.heading) * carrot_lead
-        y_off = math.sin(desired_pose.heading) * carrot_lead
+        x_off = math.cos(math.radians(desired_pose.heading)) * carrot_lead
+        y_off = math.sin(math.radians(desired_pose.heading)) * carrot_lead
         return Pose(desired_pose.x - x_off, desired_pose.y - y_off)
     
     def boomerang(self, desired_pose, speed,  carrot_lead, snap_distance=7, reverse=False, timeout=None, in_motion_chain=False):
@@ -204,18 +204,24 @@ class Chassis:
             print("carrot pose: " + str(carrot_pose))
 
             #grabbing speeds
-            if distance_to_carrot_pose < snap_distance:
-                horizonal_speed = self.motion_control.get_linear_motion(speed, robot_pose, desired_pose, reverse).y
+            # Use abs() for distance checks to avoid negative distance weirdness
+            if abs(distance_to_carrot_pose) < snap_distance:
+                errors = self.motion_control.get_linear_motion(speed, robot_pose, desired_pose, reverse)
+                self.motion_control.linear_pid.unlock_pid()
+                linear_speed = errors.x
+                horizonal_speed = errors.y
                 is_following_carrot = False
             else:
-                horizonal_speed = self.motion_control.get_linear_motion(speed, robot_pose, carrot_pose, reverse).y
+                errors = self.motion_control.get_linear_motion(speed, robot_pose, carrot_pose, reverse)
+                self.motion_control.linear_pid.lock_pid(speed)
+                linear_speed = errors.x
+                horizonal_speed = errors.y
                 is_following_carrot = True
-            linear_speed = self.motion_control.get_linear_motion(speed, robot_pose, desired_pose, reverse).x
 
             #exit condition
-            rel_vec = CartesianVector(robot_pose.x - desired_pose.x, robot_pose.y - desired_pose.y).rotate(-robot_pose.angle_to(desired_pose))
+            rel_vec = CartesianVector(robot_pose.x - desired_pose.x, robot_pose.y - desired_pose.y).rotate(-carrot_pose.angle_to(desired_pose))
             
-            if rel_vec.x + self.linear_early_exit_range >= 0:
+            if rel_vec.x + self.linear_early_exit_range >= 0 and not is_following_carrot:
                 break
             
             #angular clamp
