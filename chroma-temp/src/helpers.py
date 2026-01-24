@@ -82,6 +82,12 @@ class Pose:
         if abs(heading_error) > 90:
             distance *= -1
         return distance
+    
+    def heading_to(self, pose):
+        return angle_difference(self.heading, pose.heading)
+    
+    def distance_to(self, pose):
+        return math.sqrt((pose.x - self.x)**2 + (pose.y - self.y)**2)
 
     def __add__(self, pose):
         return Pose(self.x + pose.x, self.y + pose.y, self.heading + pose.heading)

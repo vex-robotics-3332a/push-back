@@ -4,6 +4,7 @@ from hal.drivetrain import DriveWrapper
 from helpers import CartesianVector, angle_difference, Pose
 import vex
 import math
+from path_planning import Path
 
 class Chassis:
     def __init__(self, drive_wrapper: DriveWrapper, localization: Localization, motion_control: MotionControl) -> None:
@@ -184,6 +185,7 @@ class Chassis:
         return Pose(desired_pose.x - x_off, desired_pose.y - y_off)
     
     def boomerang(self, desired_pose, speed,  carrot_lead, snap_distance=7, reverse=False, timeout=None, in_motion_chain=False):
+        #this shit does not work lmao
         print("Boomerang'ing to: " + str(desired_pose))
         self.motion_control.reset_pid()
         timeout_timer = vex.Timer()
@@ -235,6 +237,44 @@ class Chassis:
         if not in_motion_chain:
             self.drive_wrapper.stop_left()
             self.drive_wrapper.stop_right()
+        
+    def follow(self, path: Path, speed: float, kv: float, timeout: float =None, reverse: bool =False):
+        self.motion_control.reset_pid()
+        timeout_timer = vex.Timer()
+        if timeout != None:
+            autoTimeout = timeout
+        else:
+            autoTimeout = path.length()/self.drive_rate_per_second * 2 * 1000
+        while timeout_timer.time(vex.MSEC) < autoTimeout:
+            robot_pose = self.localization.pose
+            while True:
+                if path.get_current().distance_to(robot_pose) >= path.get_next().distance_to(robot_pose):
+                    path.move_to_next_point()
+                else:
+                    break
+            
+            #update once 1dmp is implemented
+            motion_vector = self.motion_control.get_stanley_motion(speed, speed, robot_pose, path.get_current(), reverse, kv)
+            print("linear speed: " + str(motion_vector.x) + "| horizontal speed: " + str(motion_vector.y))
+            self.drive_wrapper.spin_left_v(motion_vector.x - motion_vector.y)
+            self.drive_wrapper.spin_right_v(motion_vector.x + motion_vector.y)
+
+            #may need to change for multiple cubics
+            if path.done():
+                break
+            vex.wait(10, vex.MSEC)
+        
+        self.drive_wrapper.stop_left()
+        self.drive_wrapper.stop_right()
+
+    #FOR PHYSICS PROJECT
+    
+    def drive_at_percent(self, percent):
+        self.drive_wrapper.spin_left_v(percent)
+        self.drive_wrapper.spin_right_v(percent)
+
+    def get_avg_torque(self):
+        return (self.drive_wrapper.get_left_torque() + self.drive_wrapper.get_right_torque()) / 2
 
             
 

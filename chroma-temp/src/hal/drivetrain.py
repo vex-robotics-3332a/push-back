@@ -122,3 +122,16 @@ class DriveWrapper:
             motor.reset_position()
         for motor in self.right_motor_group:
             motor.reset_position()
+    
+    #For physics project
+    def get_left_torque(self):
+        total_torque = 0
+        for motor in self.left_motor_group: 
+            total_torque += motor.torque() * motor.efficiency()/100
+        return total_torque / len(self.left_motor_group)
+    
+    def get_right_torque(self):
+        total_torque = 0
+        for motor in self.right_motor_group:
+            total_torque += motor.torque()
+        return total_torque / len(self.right_motor_group)

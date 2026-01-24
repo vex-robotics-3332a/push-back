@@ -20,6 +20,7 @@ from chassis import Chassis
 import math
 from helpers import angle_difference
 from gui import GUI, InfoBox, Button
+from path_planning import Path, CubicBezierCurve
 
 #subsystems
 from subsystems.parkZoneSense import ParkZoneSense
@@ -64,14 +65,14 @@ distance_sensor_90 = DistanceSensor(vex.Distance(vex.Ports.PORT8), Pose(-4.875, 
 distance_sensor_270 = DistanceSensor(vex.Distance(vex.Ports.PORT10), Pose(-4.25, -4.25, 270))
 
 #Odometry
-driveTracker = TrackingWheel(
-    encoder=drivetrain,
-    wheel_diameter=3.27,
-    offset=0,
-    gear_ratio=36/48)
+linear_tracker=TrackingWheel(
+        encoder=vex.Rotation(vex.Ports.PORT16, True),
+        wheel_diameter=2,
+        offset=-3/8,
+        gear_ratio=1)
 
 odometry = Odometry(
-    linear_tracker=driveTracker)
+    linear_tracker=linear_tracker)
 
 
 localization = Localization(odometry=odometry, imu=imu)
@@ -459,8 +460,14 @@ def autonomous():
     run_opcontrol = False
     timer = vex.Timer()
     start_time = timer.time(vex.SECONDS)
+    chassis.initialize(Pose(0, 0, 0))
+    chassis.start_localization()
+    chassis.set_brake_mode(vex.BrakeType.HOLD)
 
-    autoSelector.run_selected_auto()
+    # autoSelector.run_selected_auto()
+    the_bezier = CubicBezierCurve(Pose(0, 0, 0), Pose(30, 0, 0), Pose(0, 30, 0), Pose(40, 24, 0))
+    the_path = Path(the_bezier)
+    chassis.follow(the_path, 40, 10)
 
     #OVERRIDE CODE
     # auto_thread = vex.Thread(autoSelector.run_selected_auto)

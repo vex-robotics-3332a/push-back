@@ -156,6 +156,22 @@ class MotionControl:
 
         return CartesianVector(linear_vel, horizontal_vel)
     
+    def get_stanley_motion(self, max_speed, current_speed, current_pose, path_pose, reverse, kv):
+        #So far only doing sideways
+        #max_speed is temporary until 1dmp is implemented
+        rel_vec = CartesianVector(path_pose.x - current_pose.x, path_pose.y - current_pose.y)
+        rel_vec = rel_vec.rotate(-path_pose.heading)
+
+        heading_to_path = math.degrees(math.atan2(rel_vec.y, current_speed/kv))
+        heading_error = current_pose.heading_to(path_pose) + heading_to_path
+
+        if reverse:
+            heading_error += 180
+        
+        horizontal_error = self.angular_pid.get_power(heading_error)
+
+        return CartesianVector(max_speed, horizontal_error)
+    
     def clamp(self, max_clamped_speed, speed):
         return max_clamped_speed * speed/abs(speed) if abs(speed) > max_clamped_speed else speed
 
