@@ -70,8 +70,8 @@ class Intake:
 
     
     def score_low_goal(self):
-        self.first_stage_velocity = -60
-        self.second_stage_velocity = -100
+        self.first_stage_velocity = -55
+        self.second_stage_velocity = -90
         self.scoring_stage_velocity = -100
 
         self.spin_first_stage(self.first_stage_velocity)
@@ -89,18 +89,28 @@ class Intake:
         self.spin_second_stage(self.second_stage_velocity)
         self.spin_scoring_stage(self.scoring_stage_velocity)
 
-        vex.wait(300, vex.MSEC)
+        vex.wait(250, vex.MSEC)
         self.stop_intake()
         self.intake_mode = IntakeStates.HIGH_GOAL
-        self.scoring_stage_velocity = -27
-        self.second_stage_velocity = 30
-        self.first_stage_velocity = 60
+        self.scoring_stage_velocity = -50
+        self.second_stage_velocity = 70
+        self.first_stage_velocity = 100
 
         self.spin_first_stage(self.first_stage_velocity)
         self.spin_second_stage(self.second_stage_velocity)
         self.spin_scoring_stage(self.scoring_stage_velocity)
 
-        vex.wait(600, vex.MSEC)
+        vex.wait(400, vex.MSEC)
+        self.scoring_stage_velocity = -30
+        self.second_stage_velocity = 40
+        self.first_stage_velocity = 70
+
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
+        vex.wait(400, vex.MSEC)
+
+
         self.scoring_stage_velocity = -25
         self.second_stage_velocity = 30
         self.first_stage_velocity = 60
@@ -142,7 +152,7 @@ class Intake:
         if self.intake_mode != IntakeStates.OFF:
             self.stop_intake()
         else:
-            self.high_vel_high_goal()
+            self.score_high_goal_skills()
     
     def toggle_low_goal(self):
         if self.intake_mode != IntakeStates.OFF:
@@ -151,11 +161,12 @@ class Intake:
             self.score_low_goal()
 
 class IntakeSorter:
-    def __init__(self, intake: Intake, sorter: vex.OpticalSensor, alliance_color: vex.Color):
+    def __init__(self, intake: Intake, sorter: vex.Optical, alliance_color: vex.Color):
         self.intake = intake
         self.sorter = sorter
         self.alliance_color = alliance_color
         self.sorter.set_light(100)
+        self.sorter.integration_time(10)
 
     def set_alliance_color(self, alliance_color: vex.Color):
         self.alliance_color = alliance_color
@@ -217,3 +228,22 @@ class IntakeSorter:
                 return
             else:
                 vex.wait(10, vex.MSEC)
+    
+class IntakeLift:
+    def __init__(self, lift):
+        self.lift = lift
+        self.lifted = False
+
+    def up(self):
+        self.lifted = True
+        self.lift.set(True)
+
+    def down(self):
+        self.lifted = False
+        self.lift.set(False)
+    
+    def toggle(self):
+        if self.lifted:
+            self.down()
+        else:
+            self.up()

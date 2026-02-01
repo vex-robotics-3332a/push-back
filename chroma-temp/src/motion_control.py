@@ -1,5 +1,7 @@
 from helpers import CartesianVector, angle_difference, normalize_to_360
 import math
+import vex
+
 
 class PID:
     def __init__(self, Kp, Ki, Kd, slew=float("inf"), min_power=0):
@@ -15,17 +17,13 @@ class PID:
         self.previous_power = 0
         self.delta_time = 10 
 
-        self.was_previous_power_set = False
         self.is_locked = False
         self.locked_power = 0
 
     def reset(self):
         self.previous_error = 0
         self.previous_integral = 0
-        if not self.was_previous_power_set:
-            #we've set a previous power, i.e for something like motion chain, so do not change this
-            self.previous_power = 0
-            self.was_previous_power_set = True
+        self.previous_power = 0
         self.output_power = self.previous_power
         self.is_locked = False
         self.locked_power = 0
@@ -33,7 +31,6 @@ class PID:
     def set_inital_output_power(self, output_power):
         self.output_power = output_power
         self.previous_power = output_power
-        self.was_previous_power_set = True
     
     def get_power(self, error, scaler=1):
         #My coach did advise me to add a scaler to PID of current speed/100 (so changes remain as a consistent percentage)
@@ -73,7 +70,27 @@ class PID:
         self.is_locked = False
         self.locked_power = 0
     
-
+class MotionEvent:
+    def __init__(self, callback, start_pose):
+        self.callback = callback
+        self.start_pose = start_pose
+        self.has_run = False
+    
+    def start(self):
+        motion_event_thread = vex.Thread(self.callback)
+    
+    def crossed(self, robot_pose, path_starting_pose):
+        rel_vec = CartesianVector(robot_pose.x - self.start_pose.x, robot_pose.y - self.start_pose.y)
+        path_angle = path_starting_pose.angle_to(self.start_pose)
+        rel_vec = rel_vec.rotate(-path_angle)
+        if rel_vec.x >= 0:
+            return True
+        return False
+    
+    def run(self, robot_pose, path_starting_pose):
+        if self.crossed(robot_pose, path_starting_pose) and not self.has_run:
+            self.start()
+            self.has_run = True
 
 class MotionControl:
     def __init__(self, localization, linear_pid=None, horizontal_pid=None, angular_pid=None):
@@ -156,7 +173,7 @@ class MotionControl:
 
         return CartesianVector(linear_vel, horizontal_vel)
     
-    def get_stanley_motion(self, max_speed, current_speed, current_pose, path_pose, reverse, kv):
+    def get_stanley_motion(self, max_speed, current_speed, current_pose, curvature, path_pose, current_distance, max_distance, reverse, kv, k, tval):
         #So far only doing sideways
         #max_speed is temporary until 1dmp is implemented
         rel_vec = CartesianVector(path_pose.x - current_pose.x, path_pose.y - current_pose.y)
@@ -165,12 +182,34 @@ class MotionControl:
         heading_to_path = math.degrees(math.atan2(rel_vec.y, current_speed/kv))
         heading_error = current_pose.heading_to(path_pose) + heading_to_path
 
+        print("c/kv: " + str(current_speed/kv))
+        print("rel_vec.y: " + str(rel_vec.y))
+        print("(" + str(current_pose.x) + ", " + str(current_pose.y) + ")" + "ang: " + str(heading_error + current_pose.heading))
+
         if reverse:
             heading_error += 180
         
         horizontal_error = self.angular_pid.get_power(heading_error)
+        linear_error = max_distance - current_distance
+        linear_vel = self.linear_pid.get_power(linear_error)
+        
+        # Scale speed based on curvature to prevent saturation/tipping
+        # Formula: v_new = v_old / (1 + k * |curvature|)
+        # This prevents the negative speed bug found in subtraction methods
 
-        return CartesianVector(max_speed, horizontal_error)
+
+        # Cap speed based on curvature instead of scaling
+        # This prevents "sluggishness" by allowing full acceleration until the safe cornering speed is reached.
+        # Logic: max_speed / (1 + curvature * k) approximates the kinematic limit for differential drive.
+        speed_limit = max_speed / (1 + curvature * k)
+        
+        if abs(linear_vel) > speed_limit:
+            linear_vel = speed_limit * (1 if linear_vel > 0 else -1)
+        
+
+        # print("curve speed limit: " + str(speed_limit))
+        # print("linear vel: " + str(linear_vel))
+        return CartesianVector(linear_vel, horizontal_error)
     
     def clamp(self, max_clamped_speed, speed):
         return max_clamped_speed * speed/abs(speed) if abs(speed) > max_clamped_speed else speed

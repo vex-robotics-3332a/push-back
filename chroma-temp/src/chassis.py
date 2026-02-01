@@ -46,7 +46,7 @@ class Chassis:
     def op_control(self):
         self.drive_wrapper.op_control()
 
-    def turn_to_heading(self, heading, speed, timeout=1000):
+    def turn_to_heading(self, heading, speed, timeout=1000, lock_side=None):
         self.motion_control.reset_pid()
         error = angle_difference(self.localization.pose.heading, heading)
         timer = vex.Timer()
@@ -56,9 +56,15 @@ class Chassis:
                 break
             error = angle_difference(self.localization.pose.heading, heading)
             angular_speed = self.motion_control.get_angular_power(speed, self.localization.pose.heading, heading)
-
-            self.drive_wrapper.spin_left_v(-angular_speed)
-            self.drive_wrapper.spin_right_v(angular_speed)
+            if lock_side == None:
+                self.drive_wrapper.spin_left_v(-angular_speed)
+                self.drive_wrapper.spin_right_v(angular_speed)
+            if lock_side == vex.LEFT:
+                self.drive_wrapper.spin_right_v(angular_speed * 2)
+                self.drive_wrapper.stop_left()
+            if lock_side == vex.RIGHT:
+                self.drive_wrapper.spin_left_v(-angular_speed * 2)
+                self.drive_wrapper.stop_right()
             vex.wait(10, vex.MSEC)
         print('Turn to heading complete')
         self.drive_wrapper.stop_left()
@@ -130,19 +136,25 @@ class Chassis:
             self.drive_wrapper.stop_right()
         
     
-    def move_to_pose(self, desired_pose, speed, reverse = False, timeout=None, in_motion_chain=False):
-        print("DRIVING TO: " + str(desired_pose))
+    def move_to_pose(self, desired_pose, speed, reverse = False, timeout=None, in_motion_chain=None, min_speed=0, events=[]):
+        print("started driving to " + str(desired_pose))
         timeout_timer = vex.Timer()
         self.motion_control.reset_pid()
         robot_pose = self.localization.pose
+        starting_pose = robot_pose
         error = robot_pose.signed_distance_to(desired_pose)
+        inital_error = error
+
+        if in_motion_chain:
+            previous_vel = (self.drive_wrapper.get_left_velocity() + self.drive_wrapper.get_right_velocity())/2
+            self.motion_control.linear_pid.set_inital_output_power(previous_vel)
+            print("previous power: " + str(previous_vel))
 
         if timeout != None:
             autoTimeout = timeout
         else:
             autoTimeout = abs(error)/self.drive_rate_per_second * 2 * 1000
 
-        speed_latch = False
         initial_angle = math.degrees(math.atan2(desired_pose.y - robot_pose.y, desired_pose.x - robot_pose.x))
         while timeout_timer.time(vex.MSEC) < autoTimeout:
 
@@ -165,19 +177,22 @@ class Chassis:
             if abs(error) < self.angular_clamp_distance:
                 horizontal_speed = self.motion_control.clamp(self.max_clamped_speed, horizontal_speed)
 
-            #speed latch for motion chain
-            speed_latch = speed - linear_speed < 15 or speed_latch
-            if in_motion_chain and speed_latch:
-                linear_speed = speed
+            if in_motion_chain and abs(error) < abs(inital_error/2) and abs(linear_speed) < abs(min_speed):
+                linear_speed = min_speed * linear_speed/abs(linear_speed)
 
             #angular clamp
             self.drive_wrapper.spin_left_v(linear_speed - horizontal_speed)
             self.drive_wrapper.spin_right_v(linear_speed + horizontal_speed)
             vex.wait(10, vex.MSEC)
 
+            if len(events) != 0:
+                for event in events:
+                    event.run(robot_pose, starting_pose)
+
         if not in_motion_chain:
             self.drive_wrapper.stop_left()
             self.drive_wrapper.stop_right()
+        print("exited driving to " + str(desired_pose))
     
     def _calculate_carrot_pose(self, carrot_lead, distance, desired_pose):
         x_off = math.cos(math.radians(desired_pose.heading)) * carrot_lead
@@ -238,30 +253,44 @@ class Chassis:
             self.drive_wrapper.stop_left()
             self.drive_wrapper.stop_right()
         
-    def follow(self, path: Path, speed: float, kv: float, timeout: float =None, reverse: bool =False):
+    def follow(self, path: Path, kv: float, k: float, timeout: float =None, reverse: bool =False):
         self.motion_control.reset_pid()
         timeout_timer = vex.Timer()
         if timeout != None:
             autoTimeout = timeout
         else:
             autoTimeout = path.length()/self.drive_rate_per_second * 2 * 1000
-        while timeout_timer.time(vex.MSEC) < autoTimeout:
+    
+        previous_speed = 0
+        while True:
             robot_pose = self.localization.pose
             while True:
                 if path.get_current().distance_to(robot_pose) >= path.get_next().distance_to(robot_pose):
                     path.move_to_next_point()
+                    if path.done():
+                        break
                 else:
                     break
             
-            #update once 1dmp is implemented
-            motion_vector = self.motion_control.get_stanley_motion(speed, speed, robot_pose, path.get_current(), reverse, kv)
-            print("linear speed: " + str(motion_vector.x) + "| horizontal speed: " + str(motion_vector.y))
-            self.drive_wrapper.spin_left_v(motion_vector.x - motion_vector.y)
-            self.drive_wrapper.spin_right_v(motion_vector.x + motion_vector.y)
-
-            #may need to change for multiple cubics
             if path.done():
                 break
+        
+            
+            #update once 1dmp is implemented
+            current_speed = (self.drive_wrapper.get_left_velocity() + self.drive_wrapper.get_right_velocity()) / 2
+            motion_vector = self.motion_control.get_stanley_motion(path.get_speed(), current_speed, robot_pose, path.get_curvature(), path.get_current(), path.current_distance, path.length(), reverse, kv, k, path.tval)
+            # print("linear speed: " + str(motion_vector.x) + "| horizontal speed: " + str(motion_vector.y))
+            left_speed = motion_vector.x - motion_vector.y
+            right_speed = motion_vector.x + motion_vector.y
+
+
+            previous_speed = motion_vector.x
+            self.drive_wrapper.spin_left_v(left_speed)
+            self.drive_wrapper.spin_right_v(right_speed)
+
+            #may need to change for multiple cubics
+
+
             vex.wait(10, vex.MSEC)
         
         self.drive_wrapper.stop_left()

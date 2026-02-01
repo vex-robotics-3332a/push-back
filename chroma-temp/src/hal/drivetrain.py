@@ -64,6 +64,18 @@ class DriveWrapper:
     def get_right_distance_traveled(self) -> float:
         return (self.get_right_degrees()/360) * self.gear_ratio * (self.wheel_diameter * math.pi)
 
+    def get_left_velocity(self) -> float:
+        total = 0
+        for motor in self.left_motor_group:
+            total += motor.velocity(vex.PERCENT)
+        return total / len(self.left_motor_group)
+
+    def get_right_velocity(self) -> float:
+        total = 0
+        for motor in self.right_motor_group:
+            total += motor.velocity(vex.PERCENT)
+        return total / len(self.right_motor_group)
+
     
 
     def stop_left(self) -> None:
