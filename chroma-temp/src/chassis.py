@@ -295,6 +295,18 @@ class Chassis:
         
         self.drive_wrapper.stop_left()
         self.drive_wrapper.stop_right()
+    
+    def clear_park_zone(self):
+        #macro to clear park zone
+        self.drive_for_time(40, 600)
+        vex.wait(200, vex.MSEC)
+        self.drive_for_time(70, 600)
+        for i in range(3):
+            self.arc_for_time(-30, 70, 200)
+            self.arc_for_time(70, -30, 200)
+        vex.wait(200, vex.MSEC)
+        
+        
 
     #FOR PHYSICS PROJECT
     

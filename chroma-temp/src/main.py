@@ -59,7 +59,7 @@ drivetrain = DriveWrapper(
 imu = Imu(vex.Inertial(vex.Ports.PORT11))
 
 # Distance sensors (hardware) and offsets aligned to simulator
-distance_sensor_0 = DistanceSensor(vex.Distance(vex.Ports.PORT7), Pose(4.625, 4, 0))
+distance_sensor_0 = DistanceSensor(vex.Distance(vex.Ports.PORT7), Pose(3.875, -4, 0))
 distance_sensor_90 = DistanceSensor(vex.Distance(vex.Ports.PORT8), Pose(-4.875, 4.25, 90))
 # distance_sensor_180 = DistanceSensor(vex.Distance(vex.Ports.PORT9), Pose(-3.75, -3.125, 180))
 distance_sensor_270 = DistanceSensor(vex.Distance(vex.Ports.PORT10), Pose(-4.25, -4.25, 270))
@@ -79,7 +79,7 @@ localization = Localization(odometry=odometry, imu=imu)
 run_opcontrol = True
 
 #motion control
-linear_pid = PID(3.7, 0, 0, 10)
+linear_pid = PID(3.05, 0, 0.9, 10)
 angular_pid = PID(1.2, 0, 5)
 # angular_pid = PID(1, 0, 0)
 
@@ -201,8 +201,14 @@ class AutoSelector:
     
 
 from autos.example import example
+from autos.skills import skills
+from autos.sawp import sawp
+from autos.skills_96 import skills_96
 autos = {
-    "example": example
+    "example": example,
+    "skills": skills,
+    "sawp": sawp,
+    "skills_96": skills_96
 }
 autoSelector = AutoSelector(autos=autos)
 
@@ -235,10 +241,15 @@ def autonomous():
     run_opcontrol = False
     timer = vex.Timer()
     start_time = timer.time(vex.SECONDS)
-    autoSelector.run_selected_auto()
-    # chassis.initialize(Pose(0, 0, 180))
+    # chassis.initialize(Pose(0, 0, 0))
     # chassis.start_localization()
     # chassis.set_brake_mode(vex.BrakeType.HOLD)
+
+
+    # chassis.move_to_pose(Pose(48, 12), 100)
+    skills_96()
+    # autoSelector.run_selected_auto()
+    # 
 
     # autoSelector.run_selected_auto()
     # bezier_1 = CubicBezierCurve(Pose(0, 0, 0), Pose(20, 0, 0), Pose(30, 16, 0), Pose(30, 24, 0), 80)
@@ -271,8 +282,8 @@ def autonomous():
     # chassis.move_to_pose(Pose(77, -2), 100, timeout=1000, reverse=True)
 
 
-    run_opcontrol = True
     vex.wait(1000, vex.MSEC)
+    run_opcontrol = True
     chassis.set_brake_mode(vex.BrakeType.COAST)
 
 controller.buttonUp.pressed(toggle_alliance_color)

@@ -70,7 +70,7 @@ class Intake:
 
     
     def score_low_goal(self):
-        self.first_stage_velocity = -55
+        self.first_stage_velocity = -65
         self.second_stage_velocity = -90
         self.scoring_stage_velocity = -100
 
@@ -101,6 +101,9 @@ class Intake:
         self.spin_scoring_stage(self.scoring_stage_velocity)
 
         vex.wait(400, vex.MSEC)
+        if self.intake_mode != IntakeStates.HIGH_GOAL: 
+            #thread safety: if the intake mode is changed, stop the intake
+            return
         self.scoring_stage_velocity = -30
         self.second_stage_velocity = 40
         self.first_stage_velocity = 70
@@ -109,7 +112,9 @@ class Intake:
         self.spin_second_stage(self.second_stage_velocity)
         self.spin_scoring_stage(self.scoring_stage_velocity)
         vex.wait(400, vex.MSEC)
-
+        if self.intake_mode != IntakeStates.HIGH_GOAL: 
+            #thread safety: if the intake mode is changed, stop the intake
+            return
 
         self.scoring_stage_velocity = -25
         self.second_stage_velocity = 30
@@ -124,13 +129,23 @@ class Intake:
         vex.wait(300, vex.MSEC)
         self.stop_intake()
         self.intake_mode = IntakeStates.HIGH_GOAL
-        self.scoring_stage_velocity = -50
-        self.second_stage_velocity = 70
+        self.scoring_stage_velocity = -30
+        self.second_stage_velocity = 40
         self.first_stage_velocity = 70
 
         self.spin_first_stage(self.first_stage_velocity)
         self.spin_second_stage(self.second_stage_velocity)
         self.spin_scoring_stage(self.scoring_stage_velocity)
+    
+    def keep_high_goal(self):
+        self.scoring_stage_velocity = 100
+        self.second_stage_velocity = -100
+        self.first_stage_velocity = -50
+
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
+        
     
     def score_high_goal_without_reverse(self):
         self.intake_mode = IntakeStates.HIGH_GOAL
@@ -225,6 +240,15 @@ class IntakeSorter:
         start_time = timer.time()
         while True:
             if self.sorter.color() == self.get_opposite_alliance_color() or (timer.time() - start_time) > timeout:
+                return
+            else:
+                vex.wait(10, vex.MSEC)
+        
+    def wait_until_color(self, color: vex.Color, timeout):
+        timer = vex.Timer()
+        start_time = timer.time()
+        while True:
+            if self.sorter.color() == color or (timer.time() - start_time) > timeout:
                 return
             else:
                 vex.wait(10, vex.MSEC)
