@@ -75,7 +75,10 @@ odometry = Odometry(
     linear_tracker=linear_tracker)
 
 
-localization = Localization(odometry=odometry, imu=imu)
+localization = Localization(
+    odometry=odometry, 
+    imu=imu)
+
 run_opcontrol = True
 
 #motion control
@@ -129,8 +132,9 @@ descore = Descore(
     descore=vex.DigitalOut(brain.three_wire_port.b))
 
 #park cross thing
-park_zone_sensor = vex.Optical(vex.Ports.PORT9)
-park_zone_sense = ParkZoneSense(park_zone_sensor, chassis)
+park_zone_sense = ParkZoneSense(
+    park_zone_sensor=vex.Optical(vex.Ports.PORT20),
+    chassis=chassis)
 
 #state variables
 SELECTED_AUTO_MACRO = None
@@ -244,11 +248,20 @@ def autonomous():
     # chassis.initialize(Pose(0, 0, 0))
     # chassis.start_localization()
     # chassis.set_brake_mode(vex.BrakeType.HOLD)
+    # intake.score_long_goal()
+    # # descore.extend()
+    # chassis.drive_for_time(45, 1300)
+    # chassis.drive_for_time(55, 800)
 
 
     # chassis.move_to_pose(Pose(48, 12), 100)
     skills_96()
-    # autoSelector.run_selected_auto()
+    # intake.score_high_goal_skills()
+    # intake_sorter.wait_until_color(vex.Color.BLUE, 4500)
+    # vex.wait(150)
+    # intake.stop_intake()
+    # intake.keep_high_goal()
+    # autoSelector.run_selected_autxo()
     # 
 
     # autoSelector.run_selected_auto()
@@ -281,7 +294,7 @@ def autonomous():
     # chassis.turn_to_heading(0, 100, timeout=1000, lock_side=vex.LEFT)
     # chassis.move_to_pose(Pose(77, -2), 100, timeout=1000, reverse=True)
 
-
+    print('Total time: ' + str(timer.time(vex.SECONDS) - start_time) + ' seconds')
     vex.wait(1000, vex.MSEC)
     run_opcontrol = True
     chassis.set_brake_mode(vex.BrakeType.COAST)
