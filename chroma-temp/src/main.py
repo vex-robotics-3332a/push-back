@@ -255,7 +255,11 @@ def autonomous():
 
 
     # chassis.move_to_pose(Pose(48, 12), 100)
-    skills_96()
+    descore.extend()
+    chassis.drive_for_time(45, 1300)
+    chassis.drive_for_time(55,  800)
+    descore.retract()
+    chassis.drive_for_time(20, 500)
     # intake.score_high_goal_skills()
     # intake_sorter.wait_until_color(vex.Color.BLUE, 4500)
     # vex.wait(150)
