@@ -112,7 +112,8 @@ intake = Intake(
 
 intake_sorter = IntakeSorter(
     intake=intake,
-    sorter=vex.Optical(vex.Ports.PORT15),
+    long_goal_sorter=vex.Optical(vex.Ports.PORT15),
+    high_goal_sorter=vex.Optical(vex.Ports.PORT6),
     alliance_color=vex.Color.RED)
 
 #Blocker
@@ -204,12 +205,12 @@ class AutoSelector:
         return SELECTED_AUTO_MACRO
     
 
-from autos.example import example
+from autos.rush_7block import rush_7block
 from autos.skills import skills
 from autos.sawp import sawp
 from autos.skills_96 import skills_96
 autos = {
-    "example": example,
+    "rush_7block": rush_7block,
     "skills": skills,
     "sawp": sawp,
     "skills_96": skills_96
@@ -247,25 +248,22 @@ def autonomous():
     start_time = timer.time(vex.SECONDS)
     # chassis.initialize(Pose(0, 0, 0))
     # chassis.start_localization()
-    # chassis.set_brake_mode(vex.BrakeType.HOLD)
+    chassis.set_brake_mode(vex.BrakeType.HOLD)
     # intake.score_long_goal()
     # # descore.extend()
     # chassis.drive_for_time(45, 1300)
     # chassis.drive_for_time(55, 800)
-
+    skills_96()
+    # rush_7block()
 
     # chassis.move_to_pose(Pose(48, 12), 100)
-    descore.extend()
-    chassis.drive_for_time(45, 1300)
-    chassis.drive_for_time(55,  800)
-    descore.retract()
-    chassis.drive_for_time(20, 500)
-    # intake.score_high_goal_skills()
-    # intake_sorter.wait_until_color(vex.Color.BLUE, 4500)
-    # vex.wait(150)
+    # intake.low_vel_long_goal()
+    # vex.wait(1500, vex.MSEC)
     # intake.stop_intake()
-    # intake.keep_high_goal()
-    # autoSelector.run_selected_autxo()
+    # intake.stop_intake()
+    # chassis.shake()
+    # vex.wait(300)
+    # autoSelector.run_selected_auto()
     # 
 
     # autoSelector.run_selected_auto()

@@ -316,6 +316,10 @@ class Chassis:
 
     def get_avg_torque(self):
         return (self.drive_wrapper.get_left_torque() + self.drive_wrapper.get_right_torque()) / 2
+    
+    def shake(self):
+        self.arc_for_time(30, -30, 100)
+        self.arc_for_time(-30, 30, 100)
 
             
 
