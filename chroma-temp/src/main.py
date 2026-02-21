@@ -206,10 +206,12 @@ class AutoSelector:
     
 
 from autos.rush_7block_left import rush_7block_left
+from autos.rush_7block_right import rush_7block_right
 from autos.sawp import sawp
 from autos.skills_96 import skills_96
 autos = {
     "rush_7block": rush_7block_left,
+    "rush_7block_right": rush_7block_right,
     "sawp": sawp,
     "skills_96": skills_96
 }
@@ -251,8 +253,6 @@ def autonomous():
     # # descore.extend()
     # chassis.drive_for_time(45, 1300)
     # chassis.drive_for_time(55, 800)
-    sawp()
-    # rush_7block()
 
     # chassis.move_to_pose(Pose(48, 12), 100)
     # intake.low_vel_long_goal()
@@ -261,7 +261,7 @@ def autonomous():
     # intake.stop_intake()
     # chassis.shake()
     # vex.wait(300)
-    # autoSelector.run_selected_auto()
+    autoSelector.run_selected_auto()
     # 
 
     # autoSelector.run_selected_auto()
