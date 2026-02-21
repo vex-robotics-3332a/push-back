@@ -205,13 +205,11 @@ class AutoSelector:
         return SELECTED_AUTO_MACRO
     
 
-from autos.rush_7block import rush_7block
-from autos.skills import skills
+from autos.rush_7block_left import rush_7block_left
 from autos.sawp import sawp
 from autos.skills_96 import skills_96
 autos = {
-    "rush_7block": rush_7block,
-    "skills": skills,
+    "rush_7block": rush_7block_left,
     "sawp": sawp,
     "skills_96": skills_96
 }
@@ -253,7 +251,7 @@ def autonomous():
     # # descore.extend()
     # chassis.drive_for_time(45, 1300)
     # chassis.drive_for_time(55, 800)
-    skills_96()
+    sawp()
     # rush_7block()
 
     # chassis.move_to_pose(Pose(48, 12), 100)

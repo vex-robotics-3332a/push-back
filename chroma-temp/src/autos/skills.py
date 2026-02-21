@@ -3,7 +3,7 @@ import vex
 from main import *
 from helpers import Pose
 from motion_control import MotionEvent
-
+#not used, this is potential 116 once completed
 def skills():
 
     chassis.initialize(Pose(24.370062430952622, 70.11324207052337, 180.0))
