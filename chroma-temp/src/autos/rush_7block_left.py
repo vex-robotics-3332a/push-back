@@ -25,24 +25,24 @@ def rush_7block_left():
             events=[MotionEvent(lambda: scraper.extend(), Pose(40.300145115331745, 91.12285318803002))]
         )
     chassis.turn_to_heading(
-            heading=135.0,
+            heading=140.0,
             speed=100,
-            timeout=300,
+            timeout=350,
             lock_side=None
         )
     chassis.move_to_pose(
-            desired_pose=Pose(19.14001944444443, 115.13255555555554),
+            desired_pose=Pose(19.059791666666666, 116.7371111111111),
             speed=100,
             reverse=False,
             timeout=None,
-            in_motion_chain=True,
-            min_speed=45,
+            in_motion_chain=False,
+            min_speed=30,
             events=[]
         )
     chassis.turn_to_heading(
             heading=180,
             speed=100,
-            timeout=150,
+            timeout=200,
             lock_side=None
         )
     chassis.move_to_pose(
@@ -119,6 +119,6 @@ def rush_7block_left():
             reverse=True,
             timeout=None,
             in_motion_chain=True,
-            min_speed=20,
+            min_speed=0,
             events=[]
         )

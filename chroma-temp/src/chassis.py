@@ -1,4 +1,5 @@
 from localization import Localization
+from main import distance_sensor_0
 from motion_control import MotionControl
 from hal.drivetrain import DriveWrapper
 from helpers import CartesianVector, angle_difference, Pose
@@ -51,6 +52,12 @@ class Chassis:
         error = angle_difference(self.localization.pose.heading, heading)
         timer = vex.Timer()
         start_time = timer.time(vex.MSEC)
+
+        previous_vel = (abs(self.drive_wrapper.get_left_velocity()) + abs(self.drive_wrapper.get_right_velocity())) / 2
+        #if the previous velocity was a turn then this ensures it won't be 0
+        self.motion_control.angular_pid.set_inital_output_power(previous_vel)
+
+
         while abs(error) > self.angular_early_exit_range:
             if (timer.time(vex.MSEC) - start_time) > timeout:
                 break
@@ -296,15 +303,33 @@ class Chassis:
         self.drive_wrapper.stop_left()
         self.drive_wrapper.stop_right()
     
+    def drive_until_dist(self, distance, speed, timeout=float("inf")):
+        time_timer = vex.Timer()
+        self.drive_wrapper.spin_left_v(speed)
+        self.drive_wrapper.spin_right_v(speed)
+        while time_timer.time(vex.MSEC) < timeout:
+            distance_sensor_0.update()
+            if distance_sensor_0.distance <= distance and speed > 0:
+                break
+            if distance_sensor_0.distance >= distance and speed < 0:
+                break
+        self.drive_wrapper.stop_left()
+        self.drive_wrapper.stop_right()
+    
     def clear_park_zone(self):
         #macro to clear park zone
-        self.drive_for_time(40, 600)
+        self.drive_until_dist(8, 30, 1000)
+        vex.wait(1000, vex.MSEC)
+        self.drive_until_dist(4, 40, 1000)
+        for i in range(2):
+            self.arc_for_time(-30, 30, 200)
+            self.arc_for_time(30, -30, 200)
         vex.wait(200, vex.MSEC)
-        self.drive_for_time(70, 600)
-        for i in range(3):
-            self.arc_for_time(-30, 70, 200)
-            self.arc_for_time(70, -30, 200)
-        vex.wait(200, vex.MSEC)
+    
+    def clear_other_park_zone(self):
+        self.drive_until_dist(10, 50, 600)
+        self.clear_park_zone()
+        
         
         
 
