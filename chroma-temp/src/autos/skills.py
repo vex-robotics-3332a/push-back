@@ -52,8 +52,8 @@ def skills():
     intake_lift.up()
     vex.wait(200)
     chassis.move_to_pose(
-            desired_pose=Pose(61.5, 59.2),
-            speed=50,
+            desired_pose=Pose(61.21948888888888, 60.0160722222222),
+            speed=40,
             reverse=False,
             timeout=None,
             in_motion_chain=False,
@@ -99,7 +99,7 @@ def skills():
             timeout=1000,
             in_motion_chain=True,
             min_speed=40,
-            events=[MotionEvent(lambda: scraper.extend(), Pose(47.059286111111106, 92.5484361111111))]
+            events=[MotionEvent(lambda: scraper.extend(), Pose(38.37955453673648, 100.15985408959537))]
         )
     chassis.turn_to_heading(
             heading=180,
@@ -239,7 +239,7 @@ def skills():
             events=[MotionEvent(lambda: hood.open(), Pose(102.99587561728394, 117.0))]
         )
     hood.open()
-    intake.low_vel_long_goal()
+    intake.score_long_goal()
     vex.wait(2000)
     scraper.retract()
     chassis.move_to_pose(
@@ -281,6 +281,7 @@ def skills():
             90
         )
     chassis.clear_other_park_zone()
+    chassis.drive_until_dist(24, -60, 1000)
     chassis.turn_to_heading(
             heading=225,
             speed=100,
@@ -296,7 +297,6 @@ def skills():
             min_speed=0,
             events=[MotionEvent(lambda: scraper.extend(), Pose(97.30715113089767, 52.53770126334449))]
         )
-    chassis.drive_until_dist(24, 60, 1000)
     chassis.turn_to_heading(
             heading=315,
             speed=100,
@@ -312,7 +312,7 @@ def skills():
             min_speed=10,
             events=[MotionEvent(lambda: intake.score_high_goal_skills(), Pose(84.46010926330013, 56.10526426107752))]
         )
-    intake_sorter.wait_until_color_high_goal()
+    intake_sorter.wait_until_color_high_goal(vex.Color.BLUE, 4500)
     vex.wait(150)
     intake.keep_high_goal()
     chassis.move_to_pose(
@@ -346,7 +346,7 @@ def skills():
         )
     chassis.distance_reset(
             distance_sensor_270,
-            180
+            270
         )
     chassis.turn_to_heading(
             heading=22.306205054907682,
@@ -380,7 +380,7 @@ def skills():
         )
     chassis.distance_reset(
             distance_sensor_270,
-            180
+            270
         )
     chassis.move_to_pose(
             desired_pose=Pose(23.086928281757373, 23.4276674991939),
