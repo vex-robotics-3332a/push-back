@@ -179,7 +179,7 @@ class Intake:
         if self.intake_mode != IntakeStates.OFF:
             self.stop_intake()
         else:
-            self.high_vel_high_goal()
+            self.score_high_goal_skills()
     
     def toggle_low_goal(self):
         if self.intake_mode != IntakeStates.OFF:

@@ -328,6 +328,7 @@ class Chassis:
     
     def clear_other_park_zone(self):
         self.drive_until_dist(10, 50, 600)
+        self.turn_to_heading(0, 100, 100, None)
         self.clear_park_zone()
         
         

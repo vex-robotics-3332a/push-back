@@ -18,7 +18,7 @@ def skills():
             timeout=50,
             lock_side=None
         )
-    chassis.drive_for_time(-60, 600)
+    chassis.drive_until_dist(25, -50, 1200)
     vex.wait(300)
     chassis.distance_reset(
             distance_sensor_0,
@@ -50,9 +50,9 @@ def skills():
             lock_side=None
         )
     intake_lift.up()
-    vex.wait(200)
+    vex.wait(350)
     chassis.move_to_pose(
-            desired_pose=Pose(61.44515815496197, 60.201274491438156),
+            desired_pose=Pose(60.17389830627843, 59.489287350780536),
             speed=40,
             reverse=False,
             timeout=None,
@@ -68,7 +68,8 @@ def skills():
         )
     intake.score_low_goal()
     vex.wait(3000)
-    chassis.drive_for_time(-40, 300)
+    chassis.drive_for_time(30, 200)
+    chassis.drive_for_time(-40, 400)
     chassis.turn_to_heading(
             heading=120.0,
             speed=100,
@@ -78,7 +79,7 @@ def skills():
     intake_lift.down()
     intake.score_long_goal()
     chassis.move_to_pose(
-            desired_pose=Pose(47.059286111111106, 92.5484361111111),
+            desired_pose=Pose(48.543499999999995, 92.26763888888888),
             speed=100,
             reverse=False,
             timeout=None,
@@ -129,7 +130,7 @@ def skills():
     chassis.turn_to_heading(
             heading=195.0,
             speed=100,
-            timeout=1000,
+            timeout=100,
             lock_side=None
         )
     chassis.move_to_pose(
@@ -274,8 +275,9 @@ def skills():
             lock_side=None
         )
     chassis.clear_other_park_zone()
-    chassis.drive_until_dist(24, -50, 1000)
-    vex.wait(200)
+    chassis.drive_for_time(-50, 800)
+    chassis.drive_until_dist(26, -50, 1200)
+    vex.wait(400)
     chassis.distance_reset(
             distance_sensor_0,
             0
@@ -333,12 +335,12 @@ def skills():
             lock_side=None
         )
     chassis.move_to_pose(
-            desired_pose=Pose(131.1781111111111, 23.672888888888885),
+            desired_pose=Pose(132.38152777777776, 23.47231944444444),
             speed=50,
             reverse=False,
             timeout=None,
             in_motion_chain=True,
-            min_speed=20,
+            min_speed=30,
             events=[]
         )
     vex.wait(1500)
@@ -372,7 +374,7 @@ def skills():
             lock_side=vex.LEFT
         )
     chassis.move_to_pose(
-            desired_pose=Pose(46.93894444444444, 9.633027777777777),
+            desired_pose=Pose(46.93894444444444, 9.1),
             speed=100,
             reverse=True,
             timeout=None,
@@ -454,10 +456,10 @@ def skills():
             min_speed=0,
             events=[MotionEvent(lambda: hood.open(), Pose(37.66417788596467, 23.447993466327016))]
         )
-    vex.wait(2000)
+    vex.wait(1200)
     scraper.retract()
     chassis.move_to_pose(
-            desired_pose=Pose(25.478013888888885, 34.50363888888889),
+            desired_pose=Pose(23.47231944444444, 33.500791666666665),
             speed=100,
             reverse=False,
             timeout=None,
@@ -466,7 +468,7 @@ def skills():
             events=[]
         )
     chassis.move_to_pose(
-            desired_pose=Pose(15.276844384964882, 44.67724028575774),
+            desired_pose=Pose(14.045555555555552, 43.93040277777777),
             speed=80,
             reverse=False,
             timeout=None,
@@ -474,8 +476,14 @@ def skills():
             min_speed=60,
             events=[]
         )
+    chassis.turn_to_heading(
+            heading=0,
+            speed=100,
+            timeout=30,
+            lock_side=None
+        )
     chassis.move_to_pose(
-            desired_pose=Pose(7.877807469289518, 56.939126069663104),
+            desired_pose=Pose(7.426763888888887, 56.96741666666666),
             speed=60,
             reverse=False,
             timeout=None,
