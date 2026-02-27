@@ -5,319 +5,6 @@ from vex import INCHES
 import math
 import vex
 
-class mod_89d2df65_IntakeStates:
-    HIGH_GOAL = 'HIGH_GOAL'
-    LOW_GOAL = 'LOW_GOAL'
-    LONG_GOAL = 'LONG_GOAL'
-    LOW_VEL_LONG_GOAL = 'LOW_VEL_LONG_GOAL'
-    OFF = 'OFF'
-class mod_89d2df65_Intake:
-
-    def __init__(self, first_stage: vex.Motor, second_stage: vex.Motor, scoring_stage: vex.Motor):
-        self.first_stage_motor = first_stage
-        self.second_stage_motor = second_stage
-        self.scoring_stage_motor = scoring_stage
-        self.first_stage_velocity = 100
-        self.second_stage_velocity = 100
-        self.scoring_stage_velocity = 100
-        self.intake_mode = mod_89d2df65_IntakeStates.OFF
-        self.brake_mode = vex.BrakeType.HOLD
-
-    def get_scoring_stage_pos(self):
-        return self.scoring_stage_motor.position()
-
-    def spin_first_stage(self, percent):
-        self.first_stage_motor.spin(vex.FORWARD, percent * 12 / 100, vex.VOLT)
-
-    def spin_second_stage(self, percent):
-        self.second_stage_motor.spin(vex.FORWARD, percent * 12 / 100, vex.VOLT)
-
-    def spin_scoring_stage(self, percent):
-        self.scoring_stage_motor.spin(vex.FORWARD, percent * 12 / 100, vex.VOLT)
-
-    def stop_intake(self):
-        self.first_stage_motor.stop()
-        self.second_stage_motor.stop()
-        self.scoring_stage_motor.stop()
-        self.intake_mode = mod_89d2df65_IntakeStates.OFF
-
-    def set_brake_mode(self, brake_mode):
-        self.brake_mode = brake_mode
-        self.first_stage_motor.set_stopping(self.brake_mode)
-        self.second_stage_motor.set_stopping(self.brake_mode)
-        self.scoring_stage_motor.set_stopping(self.brake_mode)
-
-    def score_long_goal(self):
-        self.first_stage_velocity = 100
-        self.second_stage_velocity = 100
-        self.scoring_stage_velocity = 100
-        self.spin_first_stage(self.first_stage_velocity)
-        self.spin_second_stage(self.second_stage_velocity)
-        self.spin_scoring_stage(self.scoring_stage_velocity)
-        self.intake_mode = mod_89d2df65_IntakeStates.LONG_GOAL
-
-    def low_vel_long_goal(self):
-        self.intake_mode = mod_89d2df65_IntakeStates.LOW_VEL_LONG_GOAL
-        self.first_stage_velocity = 80
-        self.second_stage_velocity = 80
-        self.scoring_stage_velocity = 100
-        self.spin_first_stage(self.first_stage_velocity)
-        self.spin_second_stage(self.second_stage_velocity)
-        self.spin_scoring_stage(self.scoring_stage_velocity)
-        vex.wait(400, vex.MSEC)
-        self.stop_intake()
-        vex.wait(100, vex.MSEC)
-        self.first_stage_velocity = 60
-        self.second_stage_velocity = 20
-        self.scoring_stage_velocity = 40
-        self.spin_first_stage(self.first_stage_velocity)
-        self.spin_second_stage(self.second_stage_velocity)
-        self.spin_scoring_stage(self.scoring_stage_velocity)
-
-    def score_low_goal(self):
-        self.first_stage_velocity = -65
-        self.second_stage_velocity = -90
-        self.scoring_stage_velocity = -100
-        self.spin_first_stage(self.first_stage_velocity)
-        self.spin_second_stage(self.second_stage_velocity)
-        self.spin_scoring_stage(self.scoring_stage_velocity)
-        self.intake_mode = mod_89d2df65_IntakeStates.LOW_GOAL
-
-    def score_high_goal_skills(self):
-        self.scoring_stage_velocity = -100
-        self.second_stage_velocity = -100
-        self.first_stage_velocity = -100
-        self.spin_first_stage(self.first_stage_velocity)
-        self.spin_second_stage(self.second_stage_velocity)
-        self.spin_scoring_stage(self.scoring_stage_velocity)
-        vex.wait(400, vex.MSEC)
-        self.stop_intake()
-        self.intake_mode = mod_89d2df65_IntakeStates.HIGH_GOAL
-        self.scoring_stage_velocity = -40
-        self.second_stage_velocity = 55
-        self.first_stage_velocity = 100
-        self.spin_first_stage(self.first_stage_velocity)
-        self.spin_second_stage(self.second_stage_velocity)
-        self.spin_scoring_stage(self.scoring_stage_velocity)
-        vex.wait(400, vex.MSEC)
-        if self.intake_mode != mod_89d2df65_IntakeStates.HIGH_GOAL:
-            return
-        self.scoring_stage_velocity = -35
-        self.second_stage_velocity = 35
-        self.first_stage_velocity = 70
-        self.spin_first_stage(self.first_stage_velocity)
-        self.spin_second_stage(self.second_stage_velocity)
-        self.spin_scoring_stage(self.scoring_stage_velocity)
-        vex.wait(400, vex.MSEC)
-        if self.intake_mode != mod_89d2df65_IntakeStates.HIGH_GOAL:
-            return
-        self.scoring_stage_velocity = -20
-        self.second_stage_velocity = 25
-        self.first_stage_velocity = 50
-        self.spin_first_stage(self.first_stage_velocity)
-        self.spin_second_stage(self.second_stage_velocity)
-        self.spin_scoring_stage(self.scoring_stage_velocity)
-
-    def high_vel_high_goal(self):
-        self.score_low_goal()
-        vex.wait(300, vex.MSEC)
-        self.stop_intake()
-        self.intake_mode = mod_89d2df65_IntakeStates.HIGH_GOAL
-        self.scoring_stage_velocity = -30
-        self.second_stage_velocity = 40
-        self.first_stage_velocity = 70
-        self.spin_first_stage(self.first_stage_velocity)
-        self.spin_second_stage(self.second_stage_velocity)
-        self.spin_scoring_stage(self.scoring_stage_velocity)
-
-    def keep_high_goal(self):
-        self.scoring_stage_velocity = 100
-        self.second_stage_velocity = -100
-        self.first_stage_velocity = -50
-        self.spin_first_stage(self.first_stage_velocity)
-        self.spin_second_stage(self.second_stage_velocity)
-        self.spin_scoring_stage(self.scoring_stage_velocity)
-
-    def score_high_goal_without_reverse(self):
-        self.intake_mode = mod_89d2df65_IntakeStates.HIGH_GOAL
-        self.scoring_stage_velocity = -20
-        self.second_stage_velocity = 30
-        self.first_stage_velocity = 70
-        self.spin_first_stage(self.first_stage_velocity)
-        self.spin_second_stage(self.second_stage_velocity)
-        self.spin_scoring_stage(self.scoring_stage_velocity)
-
-    def toggle_long_goal(self):
-        if self.intake_mode != mod_89d2df65_IntakeStates.OFF:
-            self.stop_intake()
-        else:
-            self.score_long_goal()
-
-    def toggle_high_goal(self):
-        if self.intake_mode != mod_89d2df65_IntakeStates.OFF:
-            self.stop_intake()
-        else:
-            self.score_high_goal_skills()
-
-    def toggle_low_goal(self):
-        if self.intake_mode != mod_89d2df65_IntakeStates.OFF:
-            self.stop_intake()
-        else:
-            self.score_low_goal()
-intake = mod_89d2df65_Intake(first_stage=vex.Motor(vex.Ports.PORT2, vex.GearSetting.RATIO_6_1, False), second_stage=vex.Motor(vex.Ports.PORT3, vex.GearSetting.RATIO_6_1, True), scoring_stage=vex.Motor(vex.Ports.PORT4, vex.GearSetting.RATIO_6_1, False))
-class mod_89d2df65_IntakeSorter:
-
-    def __init__(self, intake: mod_89d2df65_Intake, long_goal_sorter: vex.Optical, high_goal_sorter: vex.Optical, alliance_color: vex.Color):
-        self.intake = intake
-        self.long_goal_sorter = long_goal_sorter
-        self.high_goal_sorter = high_goal_sorter
-        self.alliance_color = alliance_color
-        self.long_goal_sorter.set_light(100)
-        self.long_goal_sorter.integration_time(10)
-        self.high_goal_sorter.set_light(100)
-        self.high_goal_sorter.integration_time(10)
-
-    def set_alliance_color(self, alliance_color: vex.Color):
-        self.alliance_color = alliance_color
-
-    def get_opposite_alliance_color(self):
-        if self.alliance_color == vex.Color.RED:
-            return vex.Color.BLUE
-        elif self.alliance_color == vex.Color.BLUE:
-            return vex.Color.RED
-
-    def intake_stopped(self):
-        return self.intake.intake_mode == mod_89d2df65_IntakeStates.OFF
-
-    def sort_long_goal(self):
-        timer = vex.Timer()
-        start_time = timer.time(vex.MSEC)
-        initial_pos = self.intake.get_scoring_stage_pos()
-        self.intake.spin_scoring_stage(-100)
-        while True:
-            if self.intake_stopped() or timer.time(vex.MSEC) - start_time > 500:
-                self.intake.stop_intake()
-                break
-            if abs(initial_pos - self.intake.get_scoring_stage_pos()) > 200:
-                self.intake.score_long_goal()
-                break
-            vex.wait(10, vex.MSEC)
-
-    def sort_high_goal(self):
-        timer = vex.Timer()
-        start_time = timer.time(vex.MSEC)
-        initial_pos = self.intake.get_scoring_stage_pos()
-        self.intake.spin_second_stage(0)
-        self.intake.spin_scoring_stage(100)
-        while True:
-            if self.intake_stopped() or timer.time(vex.MSEC) - start_time > 500:
-                self.intake.stop_intake()
-                break
-            if abs(initial_pos - self.intake.get_scoring_stage_pos()) > 300:
-                self.intake.score_high_goal_without_reverse()
-                break
-            vex.wait(10, vex.MSEC)
-
-    def sort(self):
-        while True:
-            if self.long_goal_sorter.color() == self.get_opposite_alliance_color():
-                if self.intake.intake_mode == mod_89d2df65_IntakeStates.LONG_GOAL:
-                    self.sort_long_goal()
-                elif self.intake.intake_mode == mod_89d2df65_IntakeStates.HIGH_GOAL:
-                    self.sort_high_goal()
-            vex.wait(10, vex.MSEC)
-
-    def wait_until_opposite_color(self, timeout):
-        timer = vex.Timer()
-        start_time = timer.time()
-        while True:
-            if self.long_goal_sorter.color() == self.get_opposite_alliance_color() or timer.time() - start_time > timeout:
-                return
-            else:
-                vex.wait(10, vex.MSEC)
-
-    def wait_until_color(self, color: vex.Color, timeout):
-        timer = vex.Timer()
-        start_time = timer.time()
-        while True:
-            if self.long_goal_sorter.color() == color or timer.time() - start_time > timeout:
-                return
-            else:
-                vex.wait(10, vex.MSEC)
-
-    def wait_until_opposite_alliance_high_goal(self, timeout):
-        timer = vex.Timer()
-        start_time = timer.time()
-        while True:
-            if self.high_goal_sorter.color() == self.get_opposite_alliance_color() or timer.time() - start_time > timeout:
-                return
-            else:
-                vex.wait(10, vex.MSEC)
-
-    def wait_until_color_high_goal(self, color: vex.Color, timeout):
-        timer = vex.Timer()
-        start_time = timer.time()
-        while True:
-            if self.high_goal_sorter.color() == color or timer.time() - start_time > timeout:
-                return
-            else:
-                vex.wait(10, vex.MSEC)
-intake_sorter = mod_89d2df65_IntakeSorter(intake=intake, long_goal_sorter=vex.Optical(vex.Ports.PORT15), high_goal_sorter=vex.Optical(vex.Ports.PORT6), alliance_color=vex.Color.RED)
-class mod_e8b4e4b3_Pose:
-
-    def __init__(self, x=0, y=0, heading=0) -> None:
-        self.x = x
-        self.y = y
-        self.heading = heading
-
-    def set(self, x=None, y=None, heading=None) -> None:
-        self.x = x if x is not None else self.x
-        self.y = y if y is not None else self.y
-        self.heading = heading if heading != None else self.heading
-
-    def angle_to(self, pose):
-        return mod_e8b4e4b3_normalize_to_360(math.degrees(math.atan2(pose.y - self.y, pose.x - self.x)))
-
-    def signed_distance_to(self, pose):
-        distance = math.sqrt((pose.x - self.x) ** 2 + (pose.y - self.y) ** 2)
-        line_angle = mod_e8b4e4b3_normalize_to_360(math.degrees(math.atan2(pose.y - self.y, pose.x - self.x)))
-        heading_error = mod_e8b4e4b3_angle_difference(self.heading, line_angle)
-        if abs(heading_error) > 90:
-            distance *= -1
-        return distance
-
-    def heading_to(self, pose):
-        return mod_e8b4e4b3_angle_difference(self.heading, pose.heading)
-
-    def distance_to(self, pose):
-        return math.sqrt((pose.x - self.x) ** 2 + (pose.y - self.y) ** 2)
-
-    def __add__(self, pose):
-        return mod_e8b4e4b3_Pose(self.x + pose.x, self.y + pose.y, self.heading + pose.heading)
-
-    def __sub__(self, pose):
-        return mod_e8b4e4b3_Pose(self.x - pose.x, self.y - pose.y, self.heading - pose.heading)
-
-    def __truediv__(self, scalar):
-        return mod_e8b4e4b3_Pose(self.x / scalar, self.y / scalar, self.heading)
-
-    def __repr__(self):
-        return 'X: ' + str(self.x) + ', Y: ' + str(self.y) + ', Heading: ' + str(self.heading)
-def mod_e8b4e4b3_normalize_to_360(theta):
-    return theta % 360
-def mod_e8b4e4b3_angle_difference(theta_1, theta_2):
-    diff = theta_2 - theta_1
-    if diff > 180:
-        diff -= 360
-    elif diff < -180:
-        diff += 360
-    return diff
-class mod_c9064e4a_Field:
-
-    def __init__(self) -> None:
-        self.WIDTH = 140.5
-        self.HEIGHT = 140.5
-mod_c9064e4a_field = mod_c9064e4a_Field()
 class mod_e8b4e4b3_PolarVector:
 
     def __init__(self, magnitude, theta):
@@ -379,101 +66,28 @@ class mod_e8b4e4b3_CartesianVector:
 
     def to_polar(self):
         return mod_e8b4e4b3_PolarVector(math.sqrt(self.x ** 2 + self.y ** 2), math.degrees(math.atan2(self.y, self.x)))
-class mod_a2652a8f_DistanceSensor:
+class mod_7a132430_MotionEvent:
 
-    def __init__(self, sensor, pose_offset):
-        self.pose_offset = pose_offset
-        self.global_pose_offset = pose_offset
-        self.sensor = sensor
-        self.distance = 0
+    def __init__(self, callback, start_pose):
+        self.callback = callback
+        self.start_pose = start_pose
+        self.has_run = False
 
-    def update(self):
-        self.distance = self.sensor.object_distance(INCHES)
+    def start(self):
+        motion_event_thread = vex.Thread(self.callback)
 
-    def update_pose_offset(self, heading):
-        sensor_vector = mod_e8b4e4b3_CartesianVector(self.pose_offset.x, self.pose_offset.y)
-        sensor_vector = sensor_vector.rotate(heading)
-        self.global_pose_offset = mod_e8b4e4b3_Pose(sensor_vector.x, sensor_vector.y, self.pose_offset.heading)
+    def crossed(self, robot_pose, path_starting_pose):
+        rel_vec = mod_e8b4e4b3_CartesianVector(robot_pose.x - self.start_pose.x, robot_pose.y - self.start_pose.y)
+        path_angle = path_starting_pose.angle_to(self.start_pose)
+        rel_vec = rel_vec.rotate(-path_angle)
+        if rel_vec.x >= 0:
+            return True
+        return False
 
-    def get_pose(self, heading, wall_angle, pose):
-        self.update()
-        if self.distance > mod_c9064e4a_field.WIDTH:
-            print('Sensor' + str(self.pose_offset.heading) + ' - Failed sensor reset' + str(self.distance))
-            return pose
-        self.update_pose_offset(heading)
-        sensor_world_heading = heading + self.pose_offset.heading
-        heading_against_wall = sensor_world_heading - wall_angle
-        perpendicular_distance_to_wall = math.cos(math.radians(heading_against_wall)) * self.distance
-        if wall_angle == 0:
-            x = mod_c9064e4a_field.WIDTH - perpendicular_distance_to_wall - self.global_pose_offset.x
-            return mod_e8b4e4b3_Pose(x, pose.y, pose.heading)
-        elif wall_angle == 90:
-            y = mod_c9064e4a_field.HEIGHT - perpendicular_distance_to_wall - self.global_pose_offset.y
-            return mod_e8b4e4b3_Pose(pose.x, y, pose.heading)
-        elif wall_angle == 180:
-            x = perpendicular_distance_to_wall - self.global_pose_offset.x
-            return mod_e8b4e4b3_Pose(x, pose.y, pose.heading)
-        elif wall_angle == 270:
-            y = perpendicular_distance_to_wall - self.global_pose_offset.y
-            return mod_e8b4e4b3_Pose(pose.x, y, pose.heading)
-        else:
-            raise Exception('Invalid wall angle - ' + str(wall_angle))
-distance_sensor_90 = mod_a2652a8f_DistanceSensor(vex.Distance(vex.Ports.PORT8), mod_e8b4e4b3_Pose(-4.875, 4.25, 90))
-class mod_5ab2a1ee_ScraperStates:
-    OPEN = 'OPEN'
-    CLOSED = 'CLOSED'
-class mod_5ab2a1ee_Scraper:
-
-    def __init__(self, piston):
-        self.piston = piston
-        self.scraper_state = mod_5ab2a1ee_ScraperStates.CLOSED
-
-    def extend(self):
-        self.piston.set(True)
-        self.scraper_state = mod_5ab2a1ee_ScraperStates.OPEN
-
-    def retract(self):
-        self.piston.set(False)
-        self.scraper_state = mod_5ab2a1ee_ScraperStates.CLOSED
-
-    def toggle(self):
-        if self.scraper_state == mod_5ab2a1ee_ScraperStates.OPEN:
-            self.retract()
-        else:
-            self.extend()
-brain = vex.Brain()
-scraper = mod_5ab2a1ee_Scraper(piston=vex.DigitalOut(brain.three_wire_port.a))
-distance_sensor_0 = mod_a2652a8f_DistanceSensor(vex.Distance(vex.Ports.PORT7), mod_e8b4e4b3_Pose(3.875, -4, 0))
-class mod_73f39646_HoodStates:
-    OPEN = 'OPEN'
-    CLOSED = 'CLOSED'
-class mod_73f39646_Hood:
-
-    def __init__(self, hood):
-        self.hood = hood
-        self.hood_state = mod_73f39646_HoodStates.CLOSED
-
-    def open(self):
-        self.hood.set(True)
-        self.hood_state = mod_73f39646_HoodStates.OPEN
-
-    def close(self):
-        self.hood.set(False)
-        self.hood_state = mod_73f39646_HoodStates.CLOSED
-
-    def toggle(self):
-        if self.hood_state == mod_73f39646_HoodStates.OPEN:
-            self.close()
-        else:
-            self.open()
-hood = mod_73f39646_Hood(hood=vex.DigitalOut(brain.three_wire_port.c))
-left_motor_b = vex.Motor(vex.Ports.PORT13, vex.GearSetting.RATIO_6_1, True)
-left_motor_c = vex.Motor(vex.Ports.PORT14, vex.GearSetting.RATIO_6_1, True)
-right_motor_a = vex.Motor(vex.Ports.PORT17, vex.GearSetting.RATIO_6_1, False)
-right_motor_c = vex.Motor(vex.Ports.PORT19, vex.GearSetting.RATIO_6_1, True)
-controller = vex.Controller()
-right_motor_b = vex.Motor(vex.Ports.PORT18, vex.GearSetting.RATIO_6_1, False)
-left_motor_a = vex.Motor(vex.Ports.PORT12, vex.GearSetting.RATIO_6_1, False)
+    def run(self, robot_pose, path_starting_pose):
+        if self.crossed(robot_pose, path_starting_pose) and (not self.has_run):
+            self.start()
+            self.has_run = True
 class mod_569b034f_DriveWrapper:
 
     def __init__(self, left_motor_group: tuple, right_motor_group: tuple, wheel_diameter: float, gear_ratio: float, linear_axis_joystick: any, angular_axis_joystick: any, brake_mode: vex.BrakeType=vex.BrakeType.COAST) -> None:
@@ -591,7 +205,55 @@ class mod_569b034f_DriveWrapper:
         for motor in self.right_motor_group:
             total_torque += motor.torque()
         return total_torque / len(self.right_motor_group)
-drivetrain = mod_569b034f_DriveWrapper(left_motor_group=(left_motor_a, left_motor_b, left_motor_c), right_motor_group=(right_motor_a, right_motor_b, right_motor_c), wheel_diameter=2.75, gear_ratio=36 / 48, linear_axis_joystick=controller.axis3, angular_axis_joystick=controller.axis1, brake_mode=vex.BrakeType.HOLD)
+def mod_e8b4e4b3_angle_difference(theta_1, theta_2):
+    diff = theta_2 - theta_1
+    if diff > 180:
+        diff -= 360
+    elif diff < -180:
+        diff += 360
+    return diff
+def mod_e8b4e4b3_normalize_to_360(theta):
+    return theta % 360
+class mod_e8b4e4b3_Pose:
+
+    def __init__(self, x=0, y=0, heading=0) -> None:
+        self.x = x
+        self.y = y
+        self.heading = heading
+
+    def set(self, x=None, y=None, heading=None) -> None:
+        self.x = x if x is not None else self.x
+        self.y = y if y is not None else self.y
+        self.heading = heading if heading != None else self.heading
+
+    def angle_to(self, pose):
+        return mod_e8b4e4b3_normalize_to_360(math.degrees(math.atan2(pose.y - self.y, pose.x - self.x)))
+
+    def signed_distance_to(self, pose):
+        distance = math.sqrt((pose.x - self.x) ** 2 + (pose.y - self.y) ** 2)
+        line_angle = mod_e8b4e4b3_normalize_to_360(math.degrees(math.atan2(pose.y - self.y, pose.x - self.x)))
+        heading_error = mod_e8b4e4b3_angle_difference(self.heading, line_angle)
+        if abs(heading_error) > 90:
+            distance *= -1
+        return distance
+
+    def heading_to(self, pose):
+        return mod_e8b4e4b3_angle_difference(self.heading, pose.heading)
+
+    def distance_to(self, pose):
+        return math.sqrt((pose.x - self.x) ** 2 + (pose.y - self.y) ** 2)
+
+    def __add__(self, pose):
+        return mod_e8b4e4b3_Pose(self.x + pose.x, self.y + pose.y, self.heading + pose.heading)
+
+    def __sub__(self, pose):
+        return mod_e8b4e4b3_Pose(self.x - pose.x, self.y - pose.y, self.heading - pose.heading)
+
+    def __truediv__(self, scalar):
+        return mod_e8b4e4b3_Pose(self.x / scalar, self.y / scalar, self.heading)
+
+    def __repr__(self):
+        return 'X: ' + str(self.x) + ', Y: ' + str(self.y) + ', Heading: ' + str(self.heading)
 class mod_6e3b5a60_CubicBezierCurve:
 
     def __init__(self, p0: mod_e8b4e4b3_Pose, p1: mod_e8b4e4b3_Pose, p2: mod_e8b4e4b3_Pose, p3: mod_e8b4e4b3_Pose, speed: float):
@@ -762,6 +424,52 @@ class mod_7a132430_MotionControl:
 
     def clamp(self, max_clamped_speed, speed):
         return max_clamped_speed * speed / abs(speed) if abs(speed) > max_clamped_speed else speed
+class mod_c9064e4a_Field:
+
+    def __init__(self) -> None:
+        self.WIDTH = 140.5
+        self.HEIGHT = 140.5
+mod_c9064e4a_field = mod_c9064e4a_Field()
+class mod_a2652a8f_DistanceSensor:
+
+    def __init__(self, sensor, pose_offset):
+        self.pose_offset = pose_offset
+        self.global_pose_offset = pose_offset
+        self.sensor = sensor
+        self.distance = 0
+
+    def update(self):
+        self.distance = self.sensor.object_distance(INCHES)
+
+    def update_pose_offset(self, heading):
+        sensor_vector = mod_e8b4e4b3_CartesianVector(self.pose_offset.x, self.pose_offset.y)
+        sensor_vector = sensor_vector.rotate(heading)
+        self.global_pose_offset = mod_e8b4e4b3_Pose(sensor_vector.x, sensor_vector.y, self.pose_offset.heading)
+
+    def get_pose(self, heading, wall_angle, pose):
+        self.update()
+        if self.distance > mod_c9064e4a_field.WIDTH:
+            print('Sensor' + str(self.pose_offset.heading) + ' - Failed sensor reset' + str(self.distance))
+            return pose
+        self.update_pose_offset(heading)
+        sensor_world_heading = heading + self.pose_offset.heading
+        heading_against_wall = sensor_world_heading - wall_angle
+        perpendicular_distance_to_wall = math.cos(math.radians(heading_against_wall)) * self.distance
+        if wall_angle == 0:
+            x = mod_c9064e4a_field.WIDTH - perpendicular_distance_to_wall - self.global_pose_offset.x
+            return mod_e8b4e4b3_Pose(x, pose.y, pose.heading)
+        elif wall_angle == 90:
+            y = mod_c9064e4a_field.HEIGHT - perpendicular_distance_to_wall - self.global_pose_offset.y
+            return mod_e8b4e4b3_Pose(pose.x, y, pose.heading)
+        elif wall_angle == 180:
+            x = perpendicular_distance_to_wall - self.global_pose_offset.x
+            return mod_e8b4e4b3_Pose(x, pose.y, pose.heading)
+        elif wall_angle == 270:
+            y = perpendicular_distance_to_wall - self.global_pose_offset.y
+            return mod_e8b4e4b3_Pose(pose.x, y, pose.heading)
+        else:
+            raise Exception('Invalid wall angle - ' + str(wall_angle))
+distance_sensor_0 = mod_a2652a8f_DistanceSensor(vex.Distance(vex.Ports.PORT7), mod_e8b4e4b3_Pose(3.875, -4, 0))
 class mod_a9e955b9_Localization:
 
     def __init__(self, odometry, imu):
@@ -1044,12 +752,14 @@ class mod_70ce7b41_Chassis:
         self.drive_wrapper.stop_right()
 
     def clear_park_zone(self):
-        self.drive_until_dist(8, 30, 1000)
+        self.drive_until_dist(7.5, 30, 1000)
         vex.wait(1000, vex.MSEC)
-        self.drive_until_dist(4, 40, 1000)
-        for i in range(2):
-            self.arc_for_time(-30, 30, 200)
-            self.arc_for_time(30, -30, 200)
+        self.drive_for_time(-20, 150)
+        self.drive_until_dist(3.5, 40, 1000)
+        for i in range(3):
+            self.arc_for_time(-40, 70, 200)
+            vex.wait(200, vex.MSEC)
+            self.arc_for_time(70, -40, 200)
         vex.wait(200, vex.MSEC)
 
     def clear_other_park_zone(self):
@@ -1067,6 +777,14 @@ class mod_70ce7b41_Chassis:
     def shake(self):
         self.arc_for_time(30, -30, 100)
         self.arc_for_time(-30, 30, 100)
+controller = vex.Controller()
+left_motor_a = vex.Motor(vex.Ports.PORT12, vex.GearSetting.RATIO_6_1, False)
+right_motor_c = vex.Motor(vex.Ports.PORT19, vex.GearSetting.RATIO_6_1, True)
+left_motor_c = vex.Motor(vex.Ports.PORT14, vex.GearSetting.RATIO_6_1, True)
+right_motor_b = vex.Motor(vex.Ports.PORT18, vex.GearSetting.RATIO_6_1, False)
+right_motor_a = vex.Motor(vex.Ports.PORT17, vex.GearSetting.RATIO_6_1, False)
+left_motor_b = vex.Motor(vex.Ports.PORT13, vex.GearSetting.RATIO_6_1, True)
+drivetrain = mod_569b034f_DriveWrapper(left_motor_group=(left_motor_a, left_motor_b, left_motor_c), right_motor_group=(right_motor_a, right_motor_b, right_motor_c), wheel_diameter=2.75, gear_ratio=36 / 48, linear_axis_joystick=controller.axis3, angular_axis_joystick=controller.axis1, brake_mode=vex.BrakeType.HOLD)
 class mod_7a132430_PID:
 
     def __init__(self, Kp, Ki, Kd, slew=float('inf'), min_power=0):
@@ -1168,12 +886,6 @@ class mod_4ea5acdc_TrackingWheel:
         self.previous_travel = 0
         self.encoder.reset_position()
 linear_tracker = mod_4ea5acdc_TrackingWheel(encoder=vex.Rotation(vex.Ports.PORT16, True), wheel_diameter=2, offset=-3 / 8, gear_ratio=1)
-def mod_e8b4e4b3_average_angle(theta_1, theta_2):
-    theta_1 = mod_e8b4e4b3_normalize_to_360(theta_1)
-    theta_2 = mod_e8b4e4b3_normalize_to_360(theta_2)
-    diff = mod_e8b4e4b3_angle_difference(theta_1, theta_2)
-    result = theta_1 + diff / 2
-    return mod_e8b4e4b3_normalize_to_360(result)
 class mod_4ea5acdc_NullTracker:
 
     def __init__(self):
@@ -1184,6 +896,12 @@ class mod_4ea5acdc_NullTracker:
 
     def reset(self):
         pass
+def mod_e8b4e4b3_average_angle(theta_1, theta_2):
+    theta_1 = mod_e8b4e4b3_normalize_to_360(theta_1)
+    theta_2 = mod_e8b4e4b3_normalize_to_360(theta_2)
+    diff = mod_e8b4e4b3_angle_difference(theta_1, theta_2)
+    result = theta_1 + diff / 2
+    return mod_e8b4e4b3_normalize_to_360(result)
 class mod_4ea5acdc_Odometry:
 
     def __init__(self, linear_tracker=mod_4ea5acdc_NullTracker(), horizontal_tracker=mod_4ea5acdc_NullTracker()):
@@ -1211,29 +929,313 @@ odometry = mod_4ea5acdc_Odometry(linear_tracker=linear_tracker)
 localization = mod_a9e955b9_Localization(odometry=odometry, imu=imu)
 motion_control = mod_7a132430_MotionControl(localization=localization, linear_pid=linear_pid, angular_pid=angular_pid)
 chassis = mod_70ce7b41_Chassis(drive_wrapper=drivetrain, localization=localization, motion_control=motion_control)
-class mod_7a132430_MotionEvent:
-
-    def __init__(self, callback, start_pose):
-        self.callback = callback
-        self.start_pose = start_pose
-        self.has_run = False
-
-    def start(self):
-        motion_event_thread = vex.Thread(self.callback)
-
-    def crossed(self, robot_pose, path_starting_pose):
-        rel_vec = mod_e8b4e4b3_CartesianVector(robot_pose.x - self.start_pose.x, robot_pose.y - self.start_pose.y)
-        path_angle = path_starting_pose.angle_to(self.start_pose)
-        rel_vec = rel_vec.rotate(-path_angle)
-        if rel_vec.x >= 0:
-            return True
-        return False
-
-    def run(self, robot_pose, path_starting_pose):
-        if self.crossed(robot_pose, path_starting_pose) and (not self.has_run):
-            self.start()
-            self.has_run = True
 distance_sensor_270 = mod_a2652a8f_DistanceSensor(vex.Distance(vex.Ports.PORT10), mod_e8b4e4b3_Pose(-4.25, -4.25, 270))
+brain = vex.Brain()
+class mod_73f39646_HoodStates:
+    OPEN = 'OPEN'
+    CLOSED = 'CLOSED'
+class mod_73f39646_Hood:
+
+    def __init__(self, hood):
+        self.hood = hood
+        self.hood_state = mod_73f39646_HoodStates.CLOSED
+
+    def open(self):
+        self.hood.set(True)
+        self.hood_state = mod_73f39646_HoodStates.OPEN
+
+    def close(self):
+        self.hood.set(False)
+        self.hood_state = mod_73f39646_HoodStates.CLOSED
+
+    def toggle(self):
+        if self.hood_state == mod_73f39646_HoodStates.OPEN:
+            self.close()
+        else:
+            self.open()
+hood = mod_73f39646_Hood(hood=vex.DigitalOut(brain.three_wire_port.c))
+class mod_89d2df65_IntakeStates:
+    HIGH_GOAL = 'HIGH_GOAL'
+    LOW_GOAL = 'LOW_GOAL'
+    LONG_GOAL = 'LONG_GOAL'
+    LOW_VEL_LONG_GOAL = 'LOW_VEL_LONG_GOAL'
+    OFF = 'OFF'
+class mod_89d2df65_Intake:
+
+    def __init__(self, first_stage: vex.Motor, second_stage: vex.Motor, scoring_stage: vex.Motor):
+        self.first_stage_motor = first_stage
+        self.second_stage_motor = second_stage
+        self.scoring_stage_motor = scoring_stage
+        self.first_stage_velocity = 100
+        self.second_stage_velocity = 100
+        self.scoring_stage_velocity = 100
+        self.intake_mode = mod_89d2df65_IntakeStates.OFF
+        self.brake_mode = vex.BrakeType.HOLD
+
+    def get_scoring_stage_pos(self):
+        return self.scoring_stage_motor.position()
+
+    def spin_first_stage(self, percent):
+        self.first_stage_motor.spin(vex.FORWARD, percent * 12 / 100, vex.VOLT)
+
+    def spin_second_stage(self, percent):
+        self.second_stage_motor.spin(vex.FORWARD, percent * 12 / 100, vex.VOLT)
+
+    def spin_scoring_stage(self, percent):
+        self.scoring_stage_motor.spin(vex.FORWARD, percent * 12 / 100, vex.VOLT)
+
+    def stop_intake(self):
+        self.first_stage_motor.stop()
+        self.second_stage_motor.stop()
+        self.scoring_stage_motor.stop()
+        self.intake_mode = mod_89d2df65_IntakeStates.OFF
+
+    def set_brake_mode(self, brake_mode):
+        self.brake_mode = brake_mode
+        self.first_stage_motor.set_stopping(self.brake_mode)
+        self.second_stage_motor.set_stopping(self.brake_mode)
+        self.scoring_stage_motor.set_stopping(self.brake_mode)
+
+    def score_long_goal(self):
+        self.first_stage_velocity = 100
+        self.second_stage_velocity = 100
+        self.scoring_stage_velocity = 100
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
+        self.intake_mode = mod_89d2df65_IntakeStates.LONG_GOAL
+
+    def low_vel_long_goal(self):
+        self.intake_mode = mod_89d2df65_IntakeStates.LOW_VEL_LONG_GOAL
+        self.first_stage_velocity = 80
+        self.second_stage_velocity = 80
+        self.scoring_stage_velocity = 100
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
+        vex.wait(400, vex.MSEC)
+        self.stop_intake()
+        vex.wait(100, vex.MSEC)
+        self.first_stage_velocity = 60
+        self.second_stage_velocity = 20
+        self.scoring_stage_velocity = 40
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
+
+    def score_low_goal(self):
+        self.first_stage_velocity = -65
+        self.second_stage_velocity = -90
+        self.scoring_stage_velocity = -100
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
+        self.intake_mode = mod_89d2df65_IntakeStates.LOW_GOAL
+
+    def score_high_goal_skills(self):
+        self.scoring_stage_velocity = -100
+        self.second_stage_velocity = -100
+        self.first_stage_velocity = -100
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
+        vex.wait(400, vex.MSEC)
+        self.stop_intake()
+        self.intake_mode = mod_89d2df65_IntakeStates.HIGH_GOAL
+        self.scoring_stage_velocity = -40
+        self.second_stage_velocity = 55
+        self.first_stage_velocity = 100
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
+        vex.wait(400, vex.MSEC)
+        if self.intake_mode != mod_89d2df65_IntakeStates.HIGH_GOAL:
+            return
+        self.scoring_stage_velocity = -35
+        self.second_stage_velocity = 35
+        self.first_stage_velocity = 70
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
+        vex.wait(400, vex.MSEC)
+        if self.intake_mode != mod_89d2df65_IntakeStates.HIGH_GOAL:
+            return
+        self.scoring_stage_velocity = -20
+        self.second_stage_velocity = 25
+        self.first_stage_velocity = 50
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
+
+    def high_vel_high_goal(self):
+        self.score_low_goal()
+        vex.wait(300, vex.MSEC)
+        self.stop_intake()
+        self.intake_mode = mod_89d2df65_IntakeStates.HIGH_GOAL
+        self.scoring_stage_velocity = -30
+        self.second_stage_velocity = 40
+        self.first_stage_velocity = 70
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
+
+    def keep_high_goal(self):
+        self.scoring_stage_velocity = 100
+        self.second_stage_velocity = -100
+        self.first_stage_velocity = -50
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
+
+    def score_high_goal_without_reverse(self):
+        self.intake_mode = mod_89d2df65_IntakeStates.HIGH_GOAL
+        self.scoring_stage_velocity = -20
+        self.second_stage_velocity = 30
+        self.first_stage_velocity = 70
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
+
+    def toggle_long_goal(self):
+        if self.intake_mode != mod_89d2df65_IntakeStates.OFF:
+            self.stop_intake()
+        else:
+            self.score_long_goal()
+
+    def toggle_high_goal(self):
+        if self.intake_mode != mod_89d2df65_IntakeStates.OFF:
+            self.stop_intake()
+        else:
+            self.score_high_goal_skills()
+
+    def toggle_low_goal(self):
+        if self.intake_mode != mod_89d2df65_IntakeStates.OFF:
+            self.stop_intake()
+        else:
+            self.score_low_goal()
+intake = mod_89d2df65_Intake(first_stage=vex.Motor(vex.Ports.PORT2, vex.GearSetting.RATIO_6_1, False), second_stage=vex.Motor(vex.Ports.PORT3, vex.GearSetting.RATIO_6_1, True), scoring_stage=vex.Motor(vex.Ports.PORT4, vex.GearSetting.RATIO_6_1, False))
+class mod_5ab2a1ee_ScraperStates:
+    OPEN = 'OPEN'
+    CLOSED = 'CLOSED'
+class mod_5ab2a1ee_Scraper:
+
+    def __init__(self, piston):
+        self.piston = piston
+        self.scraper_state = mod_5ab2a1ee_ScraperStates.CLOSED
+
+    def extend(self):
+        self.piston.set(True)
+        self.scraper_state = mod_5ab2a1ee_ScraperStates.OPEN
+
+    def retract(self):
+        self.piston.set(False)
+        self.scraper_state = mod_5ab2a1ee_ScraperStates.CLOSED
+
+    def toggle(self):
+        if self.scraper_state == mod_5ab2a1ee_ScraperStates.OPEN:
+            self.retract()
+        else:
+            self.extend()
+scraper = mod_5ab2a1ee_Scraper(piston=vex.DigitalOut(brain.three_wire_port.a))
+class mod_89d2df65_IntakeSorter:
+
+    def __init__(self, intake: mod_89d2df65_Intake, long_goal_sorter: vex.Optical, high_goal_sorter: vex.Optical, alliance_color: vex.Color):
+        self.intake = intake
+        self.long_goal_sorter = long_goal_sorter
+        self.high_goal_sorter = high_goal_sorter
+        self.alliance_color = alliance_color
+        self.long_goal_sorter.set_light(100)
+        self.long_goal_sorter.integration_time(10)
+        self.high_goal_sorter.set_light(100)
+        self.high_goal_sorter.integration_time(10)
+
+    def set_alliance_color(self, alliance_color: vex.Color):
+        self.alliance_color = alliance_color
+
+    def get_opposite_alliance_color(self):
+        if self.alliance_color == vex.Color.RED:
+            return vex.Color.BLUE
+        elif self.alliance_color == vex.Color.BLUE:
+            return vex.Color.RED
+
+    def intake_stopped(self):
+        return self.intake.intake_mode == mod_89d2df65_IntakeStates.OFF
+
+    def sort_long_goal(self):
+        timer = vex.Timer()
+        start_time = timer.time(vex.MSEC)
+        initial_pos = self.intake.get_scoring_stage_pos()
+        self.intake.spin_scoring_stage(-100)
+        while True:
+            if self.intake_stopped() or timer.time(vex.MSEC) - start_time > 500:
+                self.intake.stop_intake()
+                break
+            if abs(initial_pos - self.intake.get_scoring_stage_pos()) > 200:
+                self.intake.score_long_goal()
+                break
+            vex.wait(10, vex.MSEC)
+
+    def sort_high_goal(self):
+        timer = vex.Timer()
+        start_time = timer.time(vex.MSEC)
+        initial_pos = self.intake.get_scoring_stage_pos()
+        self.intake.spin_second_stage(0)
+        self.intake.spin_scoring_stage(100)
+        while True:
+            if self.intake_stopped() or timer.time(vex.MSEC) - start_time > 500:
+                self.intake.stop_intake()
+                break
+            if abs(initial_pos - self.intake.get_scoring_stage_pos()) > 300:
+                self.intake.score_high_goal_without_reverse()
+                break
+            vex.wait(10, vex.MSEC)
+
+    def sort(self):
+        while True:
+            if self.long_goal_sorter.color() == self.get_opposite_alliance_color():
+                if self.intake.intake_mode == mod_89d2df65_IntakeStates.LONG_GOAL:
+                    self.sort_long_goal()
+                elif self.intake.intake_mode == mod_89d2df65_IntakeStates.HIGH_GOAL:
+                    self.sort_high_goal()
+            vex.wait(10, vex.MSEC)
+
+    def wait_until_opposite_color(self, timeout):
+        timer = vex.Timer()
+        start_time = timer.time()
+        while True:
+            if self.long_goal_sorter.color() == self.get_opposite_alliance_color() or timer.time() - start_time > timeout:
+                return
+            else:
+                vex.wait(10, vex.MSEC)
+
+    def wait_until_color(self, color: vex.Color, timeout):
+        timer = vex.Timer()
+        start_time = timer.time()
+        while True:
+            if self.long_goal_sorter.color() == color or timer.time() - start_time > timeout:
+                return
+            else:
+                vex.wait(10, vex.MSEC)
+
+    def wait_until_opposite_alliance_high_goal(self, timeout):
+        timer = vex.Timer()
+        start_time = timer.time()
+        while True:
+            if self.high_goal_sorter.color() == self.get_opposite_alliance_color() or timer.time() - start_time > timeout:
+                return
+            else:
+                vex.wait(10, vex.MSEC)
+
+    def wait_until_color_high_goal(self, color: vex.Color, timeout):
+        timer = vex.Timer()
+        start_time = timer.time()
+        while True:
+            if self.high_goal_sorter.color() == color or timer.time() - start_time > timeout:
+                return
+            else:
+                vex.wait(10, vex.MSEC)
+intake_sorter = mod_89d2df65_IntakeSorter(intake=intake, long_goal_sorter=vex.Optical(vex.Ports.PORT15), high_goal_sorter=vex.Optical(vex.Ports.PORT6), alliance_color=vex.Color.RED)
+distance_sensor_90 = mod_a2652a8f_DistanceSensor(vex.Distance(vex.Ports.PORT8), mod_e8b4e4b3_Pose(-4.875, 4.25, 90))
 def mod_8a5ffe53_rush_7block_left():
     chassis.initialize(mod_e8b4e4b3_Pose(24.25, 85.64578349878066, 0))
     chassis.start_localization()
@@ -1371,26 +1373,6 @@ def mod_ecf41cdd_sawp():
     chassis.distance_reset(distance_sensor_0, 180)
     chassis.distance_reset(distance_sensor_270, 90)
     chassis.move_to_pose(desired_pose=mod_e8b4e4b3_Pose(59.775388888888884, 106.90920833333332), speed=60, reverse=True, timeout=None, in_motion_chain=False, min_speed=0, events=[])
-class mod_89d2df65_IntakeLift:
-
-    def __init__(self, lift):
-        self.lift = lift
-        self.lifted = False
-
-    def up(self):
-        self.lifted = True
-        self.lift.set(True)
-
-    def down(self):
-        self.lifted = False
-        self.lift.set(False)
-
-    def toggle(self):
-        if self.lifted:
-            self.down()
-        else:
-            self.up()
-intake_lift = mod_89d2df65_IntakeLift(lift=vex.DigitalOut(brain.three_wire_port.d))
 class mod_96012e19_ParkZoneSense:
 
     def __init__(self, park_zone_sensor, chassis):
@@ -1419,6 +1401,26 @@ class mod_96012e19_ParkZoneSense:
         drive_thread.stop()
         self.chassis.stop()
 park_zone_sense = mod_96012e19_ParkZoneSense(park_zone_sensor=vex.Optical(vex.Ports.PORT20), chassis=chassis)
+class mod_89d2df65_IntakeLift:
+
+    def __init__(self, lift):
+        self.lift = lift
+        self.lifted = False
+
+    def up(self):
+        self.lifted = True
+        self.lift.set(True)
+
+    def down(self):
+        self.lifted = False
+        self.lift.set(False)
+
+    def toggle(self):
+        if self.lifted:
+            self.down()
+        else:
+            self.up()
+intake_lift = mod_89d2df65_IntakeLift(lift=vex.DigitalOut(brain.three_wire_port.d))
 def mod_83c933be_skills():
     chassis.initialize(mod_e8b4e4b3_Pose(24.370062430952622, 70.11324207052337, 180.0))
     chassis.start_localization()
@@ -1522,7 +1524,8 @@ def mod_83c933be_skills():
     vex.wait(1500)
     chassis.distance_reset(distance_sensor_0, 180)
     chassis.distance_reset(distance_sensor_90, 270)
-    chassis.move_to_pose(desired_pose=mod_e8b4e4b3_Pose(46.66496118586313, 23.378752318366526), speed=100, reverse=True, timeout=None, in_motion_chain=False, min_speed=0, events=[mod_7a132430_MotionEvent(lambda: hood.open(), mod_e8b4e4b3_Pose(37.66417788596467, 23.447993466327016))])
+    chassis.move_to_pose(desired_pose=mod_e8b4e4b3_Pose(46.66496118586313, 23.378752318366526), speed=100, reverse=True, timeout=1000, in_motion_chain=False, min_speed=0, events=[])
+    hood.open()
     vex.wait(1200)
     scraper.retract()
     chassis.move_to_pose(desired_pose=mod_e8b4e4b3_Pose(23.47231944444444, 33.500791666666665), speed=100, reverse=False, timeout=None, in_motion_chain=True, min_speed=80, events=[])
@@ -1653,8 +1656,8 @@ class mod_2487d593_Rectangle:
 def mod_e8b4e4b3_convert_to_180(theta):
     return theta % 180
 ALLIANCE_COLOR = vex.Color.RED
-SELECTED_AUTO_MACRO = None
 autos = {'rush_7block': mod_8a5ffe53_rush_7block_left, 'rush_7block_right': mod_25f48f78_rush_7block_right, 'rush_high_goal': mod_6711de94_rush_high_goal, 'sawp': mod_ecf41cdd_sawp, 'skills': mod_83c933be_skills}
+SELECTED_AUTO_MACRO = None
 class AutoSelector:
 
     def __init__(self, autos: dict[str, callable]):
@@ -1705,7 +1708,8 @@ def autonomous():
     timer = vex.Timer()
     start_time = timer.time(vex.SECONDS)
     chassis.set_brake_mode(vex.BrakeType.HOLD)
-    mod_83c933be_skills()
+    intake.score_long_goal()
+    chassis.clear_park_zone()
     print('Total time: ' + str(timer.time(vex.SECONDS) - start_time) + ' seconds')
     vex.wait(1000, vex.MSEC)
     run_opcontrol = True

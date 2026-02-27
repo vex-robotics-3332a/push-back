@@ -264,7 +264,9 @@ def autonomous():
     # chassis.shake()
     # vex.wait(300)
     # autoSelector.run_selected_auto()
-    skills()
+    intake.score_long_goal()
+    chassis.clear_park_zone()
+    # skills()
     # 
 
     # autoSelector.run_selected_auto()

@@ -318,12 +318,14 @@ class Chassis:
     
     def clear_park_zone(self):
         #macro to clear park zone
-        self.drive_until_dist(8, 30, 1000)
+        self.drive_until_dist(7.5, 30, 1000)
         vex.wait(1000, vex.MSEC)
-        self.drive_until_dist(4, 40, 1000)
-        for i in range(2):
-            self.arc_for_time(-30, 30, 200)
-            self.arc_for_time(30, -30, 200)
+        self.drive_for_time(-20, 150)
+        self.drive_until_dist(3.5, 40, 1000)
+        for i in range(3):
+            self.arc_for_time(-40, 70, 200)
+            vex.wait(200, vex.MSEC)
+            self.arc_for_time(70, -40, 200)
         vex.wait(200, vex.MSEC)
     
     def clear_other_park_zone(self):

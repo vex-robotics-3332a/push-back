@@ -451,11 +451,12 @@ def skills():
             desired_pose=Pose(46.66496118586313, 23.378752318366526),
             speed=100,
             reverse=True,
-            timeout=None,
+            timeout=1000,
             in_motion_chain=False,
             min_speed=0,
-            events=[MotionEvent(lambda: hood.open(), Pose(37.66417788596467, 23.447993466327016))]
+            events=[]
         )
+    hood.open()
     vex.wait(1200)
     scraper.retract()
     chassis.move_to_pose(
