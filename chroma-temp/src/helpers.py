@@ -66,7 +66,12 @@ class Pose:
         self.x = x
         self.y = y
         self.heading = heading
-    
+
+    def __eq__(self, other):
+        if not isinstance(other, Pose):
+            return False
+        return self.x == other.x and self.y == other.y and self.heading == other.heading
+
     def set(self, x=None, y=None , heading=None) -> None:
         self.x = x if x is not None else self.x
         self.y = y if y is not None else self.y
@@ -100,6 +105,9 @@ class Pose:
     
     def __repr__(self):
         return "X: " + str(self.x) + ", Y: " + str(self.y) + ", Heading: " + str(self.heading)
+
+    def get_rounded(self):
+        return "X: " + str(round(self.x, 2)) + ", Y: " + str(round(self.y, 2)) + ", Heading: " + str(round(self.heading, 2))
 
 def angle_difference(theta_1, theta_2):
     diff = theta_2 - theta_1

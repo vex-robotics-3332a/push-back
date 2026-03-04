@@ -49,14 +49,14 @@ right_motor_c = vex.Motor(vex.Ports.PORT19, vex.GearSetting.RATIO_6_1, True)
 drivetrain = DriveWrapper(
                         left_motor_group=(left_motor_a, left_motor_b, left_motor_c),
                         right_motor_group=(right_motor_a, right_motor_b, right_motor_c),
-                        wheel_diameter=2.75,
+                        wheel_diameter=3.25,
                         gear_ratio=36/48,
                         linear_axis_joystick=controller.axis3,
                         angular_axis_joystick=controller.axis1,
                         brake_mode=vex.BrakeType.HOLD)
 
 #Localization setup configuration
-imu = Imu(vex.Inertial(vex.Ports.PORT11))
+imu = Imu(vex.Inertial(vex.Ports.PORT21))
 
 # Distance sensors (hardware) and offsets aligned to simulator
 distance_sensor_0 = DistanceSensor(vex.Distance(vex.Ports.PORT7), Pose(3.875, -4, 0))
@@ -65,14 +65,22 @@ distance_sensor_90 = DistanceSensor(vex.Distance(vex.Ports.PORT8), Pose(-4.875, 
 distance_sensor_270 = DistanceSensor(vex.Distance(vex.Ports.PORT10), Pose(-4.25, -4.25, 270))
 
 #Odometry
-linear_tracker=TrackingWheel(
-        encoder=vex.Rotation(vex.Ports.PORT16, True),
-        wheel_diameter=2,
-        offset=-3/8,
-        gear_ratio=1)
+
+#bruh fuck odom
+# linear_tracker=TrackingWheel(
+#         encoder=vex.Rotation(vex.Ports.PORT16, True),
+#         wheel_diameter=2,
+#         offset=-3/8,
+#         gear_ratio=1)
+
+drive_tracker = TrackingWheel(
+    encoder=drivetrain,
+    wheel_diameter=3.25,
+    offset=0,
+    gear_ratio=36/48)
 
 odometry = Odometry(
-    linear_tracker=linear_tracker)
+    linear_tracker=drive_tracker)
 
 
 localization = Localization(
@@ -87,7 +95,7 @@ angular_pid = PID(1.2, 0, 5)
 # angular_pid = PID(1, 0, 0)
 
 motion_control = MotionControl(
-    #motion control supports a seperate lateral pid depending on the controller but angular delta does not need a seperate one
+    #motion control supports a  seperate lateral pid depending on the controller but angular delta does not need a seperate one
     localization=localization, 
     linear_pid=linear_pid,
     angular_pid=angular_pid)
@@ -134,7 +142,7 @@ descore = Descore(
 
 #park cross thing
 park_zone_sense = ParkZoneSense(
-    park_zone_sensor=vex.Optical(vex.Ports.PORT20),
+    park_zone_sensor=vex.Optical(vex.Ports.PORT11),
     chassis=chassis)
 
 #state variables
@@ -210,6 +218,7 @@ from autos.rush_7block_right import rush_7block_right
 from autos.rush_high_goal import rush_high_goal
 from autos.sawp import sawp
 from autos.skills import skills
+from autos.interview_demo import interview_demo
 autos = {
     "rush_7block": rush_7block_left,
     "rush_7block_right": rush_7block_right,
@@ -250,6 +259,9 @@ def autonomous():
     start_time = timer.time(vex.SECONDS)
     # chassis.initialize(Pose(0, 0, 0))
     # chassis.start_localization()
+    
+    # chassis.move_to_pose(Pose(48, 0, 0), 40)
+    # print("encoder val: " + str(linear_tracker.encoder.position()))
     chassis.set_brake_mode(vex.BrakeType.HOLD)
     # intake.score_long_goal()
     # # descore.extend()
@@ -264,9 +276,15 @@ def autonomous():
     # chassis.shake()
     # vex.wait(300)
     # autoSelector.run_selected_auto()
-    intake.score_long_goal()
-    chassis.clear_park_zone()
-    # skills()
+    # intake.score_long_goal()
+    # chassis.clear_park_zone()
+    # chassis.exit_park_zone()
+    localization.start_log_task()
+    skills()
+    # intake.score_high_goal_skills()
+    # intake_sorter.wait_until_color_high_goal(vex.Color.BLUE, 4500)
+    # intake.keep_high_goal()
+    
     # 
 
     # autoSelector.run_selected_auto()

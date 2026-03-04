@@ -28,7 +28,16 @@ class Chassis:
     
     def distance_reset(self, distance_sensor, wall):
         pose = self.get_pose()
-        self.set_pose(distance_sensor.get_pose(pose.heading, wall, pose))
+        attempts = 10
+        while attempts > 0:
+            if pose == Pose(-1, -1, -1):
+                pose = self.get_pose()
+                attempts -= 1
+            else:
+                break
+            vex.wait(10)
+        if attempts != 0:
+            self.set_pose(distance_sensor.get_pose(pose.heading, wall, pose))
 
     def track_along_wall(self, distance_sensor, wall):
         while True:
@@ -81,14 +90,15 @@ class Chassis:
         self.drive_wrapper.stop_left()
         self.drive_wrapper.stop_right()
     
-    def drive_for_time(self, speed, time):
+    def drive_for_time(self, speed, time, stop=True):
         time_timer = vex.Timer()
         self.drive_wrapper.spin_left_v(speed)
         self.drive_wrapper.spin_right_v(speed)
         while time_timer.time(vex.MSEC) < time:
             vex.wait(10, vex.MSEC)
-        self.drive_wrapper.stop_left()
-        self.drive_wrapper.stop_right()
+        if stop:
+            self.drive_wrapper.stop_left()
+            self.drive_wrapper.stop_right()
     
     def arc_for_time(self, speed_l, speed_r, time):
         time_timer = vex.Timer()
@@ -318,20 +328,27 @@ class Chassis:
     
     def clear_park_zone(self):
         #macro to clear park zone
-        self.drive_until_dist(7.5, 30, 1000)
+        self.drive_until_dist(8, 30, 1000)          
         vex.wait(1000, vex.MSEC)
         self.drive_for_time(-20, 150)
         self.drive_until_dist(3.5, 40, 1000)
         for i in range(3):
-            self.arc_for_time(-40, 70, 200)
-            vex.wait(200, vex.MSEC)
-            self.arc_for_time(70, -40, 200)
+            self.arc_for_time(-30, 50, 200)
+            self.arc_for_time(50, -30, 200)
         vex.wait(200, vex.MSEC)
     
     def clear_other_park_zone(self):
         self.drive_until_dist(10, 50, 600)
         self.turn_to_heading(0, 100, 100, None)
         self.clear_park_zone()
+    
+    def exit_park_zone(self):
+        self.drive_for_time(-50, 600)
+        while self.localization.imu.roll() > 5.5:
+            print("rollin!!!")
+            self.drive_for_time(-50, 10, False)
+            vex.wait(10)
+        self.drive_until_dist(23, -25, 1000)
         
         
         

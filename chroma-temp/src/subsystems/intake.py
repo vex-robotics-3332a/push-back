@@ -82,13 +82,41 @@ class Intake:
 
     
     def score_low_goal(self):
-        self.first_stage_velocity = -65
+        # self.first_stage_velocity = -65
+        # self.second_stage_velocity = -90
+        # self.scoring_stage_velocity = -100
+
+        # self.spin_first_stage(self.first_stage_velocity)
+        # self.spin_second_stage(self.second_stage_velocity)
+        # self.spin_scoring_stage(self.scoring_stage_velocity)
+
+        # self.intake_mode = IntakeStates.LOW_GOAL
+        self.first_stage_velocity = -60
+        self.second_stage_velocity = -80
+        self.scoring_stage_velocity = -100
+
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
+        vex.wait(300)
+
+        self.first_stage_velocity = -55
         self.second_stage_velocity = -90
         self.scoring_stage_velocity = -100
 
         self.spin_first_stage(self.first_stage_velocity)
         self.spin_second_stage(self.second_stage_velocity)
         self.spin_scoring_stage(self.scoring_stage_velocity)
+        vex.wait(300)
+        
+        self.first_stage_velocity = -40
+        self.second_stage_velocity = -90
+        self.scoring_stage_velocity = -60
+
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
+
 
         self.intake_mode = IntakeStates.LOW_GOAL
     
@@ -101,36 +129,37 @@ class Intake:
         self.spin_second_stage(self.second_stage_velocity)
         self.spin_scoring_stage(self.scoring_stage_velocity)
 
-        vex.wait(400, vex.MSEC)
+        vex.wait(300, vex.MSEC)
         self.stop_intake()
         self.intake_mode = IntakeStates.HIGH_GOAL
+
         self.scoring_stage_velocity = -40
-        self.second_stage_velocity = 55
+        self.second_stage_velocity = 50
         self.first_stage_velocity = 100
 
         self.spin_first_stage(self.first_stage_velocity)
         self.spin_second_stage(self.second_stage_velocity)
         self.spin_scoring_stage(self.scoring_stage_velocity)
 
-        vex.wait(400, vex.MSEC)
+        vex.wait(300, vex.MSEC)
         if self.intake_mode != IntakeStates.HIGH_GOAL: 
             #thread safety: if the intake mode is changed, stop the intake
             return
         self.scoring_stage_velocity = -35
-        self.second_stage_velocity = 35
+        self.second_stage_velocity = 40
         self.first_stage_velocity = 70
 
         self.spin_first_stage(self.first_stage_velocity)
         self.spin_second_stage(self.second_stage_velocity)
         self.spin_scoring_stage(self.scoring_stage_velocity)
-        vex.wait(400, vex.MSEC)
+        vex.wait(250, vex.MSEC)
         if self.intake_mode != IntakeStates.HIGH_GOAL: 
             #thread safety: if the intake mode is changed, stop the intake
             return
 
-        self.scoring_stage_velocity = -20
-        self.second_stage_velocity = 25
-        self.first_stage_velocity = 50
+        self.scoring_stage_velocity = -25
+        self.second_stage_velocity = 30
+        self.first_stage_velocity = 60
 
         self.spin_first_stage(self.first_stage_velocity)
         self.spin_second_stage(self.second_stage_velocity)
@@ -193,11 +222,10 @@ class IntakeSorter:
         self.long_goal_sorter = long_goal_sorter
         self.high_goal_sorter = high_goal_sorter
         self.alliance_color = alliance_color
-
+        # self.long_goal_sorter.integration_time(10)
+        # self.high_goal_sorter.integration_time(10)
         self.long_goal_sorter.set_light(100)
-        self.long_goal_sorter.integration_time(10)
         self.high_goal_sorter.set_light(100)
-        self.high_goal_sorter.integration_time(10)
 
     def set_alliance_color(self, alliance_color: vex.Color):
         self.alliance_color = alliance_color
@@ -285,7 +313,7 @@ class IntakeSorter:
             if self.high_goal_sorter.color() == color or (timer.time() - start_time) > timeout:
                 return
             else:
-                vex.wait(10, vex.MSEC)
+                vex.wait(3, vex.MSEC)
     
 class IntakeLift:
     def __init__(self, lift):

@@ -29,7 +29,7 @@ class DistanceSensor:
         self.update()
         if self.distance > field.WIDTH:
             print("Sensor" + str(self.pose_offset.heading) + " - Failed sensor reset" + str(self.distance))
-            return pose
+            return Pose(-1, -1, -1)
         self.update_pose_offset(heading)
 
         sensor_world_heading = heading + self.pose_offset.heading

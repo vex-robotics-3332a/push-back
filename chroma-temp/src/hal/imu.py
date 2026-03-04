@@ -1,5 +1,7 @@
+import vex
+
 class Imu:
-    def __init__(self, inertial):
+    def __init__(self, inertial: vex.Inertial):
         self.inertial = inertial
 
     def heading(self):
@@ -7,6 +9,9 @@ class Imu:
 
     def installed(self):
         return self.inertial.installed()
+    
+    def roll(self):
+        return self.inertial.orientation(vex.OrientationType.ROLL)
     
     def set_heading(self, theta):
         self.inertial.set_heading(360 - theta)
