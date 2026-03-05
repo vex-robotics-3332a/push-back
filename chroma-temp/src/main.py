@@ -281,8 +281,9 @@ def autonomous():
     # chassis.exit_park_zone()
     localization.start_log_task()
     skills()
-    # intake.score_high_goal_skills()
+    # lethread = vex.Thread(intake.score_high_goal_skills)
     # intake_sorter.wait_until_color_high_goal(vex.Color.BLUE, 4500)
+    # intake.stop_intake()
     # intake.keep_high_goal()
     
     # 
