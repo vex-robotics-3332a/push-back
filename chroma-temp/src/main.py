@@ -216,15 +216,18 @@ class AutoSelector:
 from autos.rush_7block_left import rush_7block_left
 from autos.rush_7block_right import rush_7block_right
 from autos.rush_high_goal import rush_high_goal
+from autos.rush_low_goal import rush_low_goal
 from autos.sawp import sawp
 from autos.skills import skills
 from autos.interview_demo import interview_demo
 autos = {
-    "rush_7block": rush_7block_left,
+    "rush_7block_left": rush_7block_left,
     "rush_7block_right": rush_7block_right,
     "rush_high_goal": rush_high_goal,
+    "rush_low_goal": rush_low_goal,
     "sawp": sawp,
     "skills": skills
+
 }
 autoSelector = AutoSelector(autos=autos)
 
@@ -279,12 +282,24 @@ def autonomous():
     # intake.score_long_goal()
     # chassis.clear_park_zone()
     # chassis.exit_park_zone()
+    # lethread = vex.Thread(intake.score_low_goal)
+    # vex.wait(2300)
+    # chassis.drive_for_time(25, 150)
+    # vex.wait(100)
+    # chassis.drive_for_time(-30, 400)
+
     localization.start_log_task()
-    skills()
+    autoSelector.run_selected_auto()
+    # skills()
     # lethread = vex.Thread(intake.score_high_goal_skills)
-    # intake_sorter.wait_until_color_high_goal(vex.Color.BLUE, 4500)
+    # intake_sorter.wait_until_color(vex.Color.BLUE, 4500)
     # intake.stop_intake()
     # intake.keep_high_goal()
+    # vex.wait(300)
+    # chassis.drive_for_time(40, 100)
+    # intake.score_long_goal()
+    # chassis.drive_for_time(80, 200)
+
     
     # 
 

@@ -16,13 +16,13 @@ def rush_7block_left():
             90
         )
     chassis.move_to_pose(
-            desired_pose=Pose(48.94463888888888, 94.07276388888887),
+            desired_pose=Pose(47.139513888888885, 92.06706944444443),
             speed=100,
             reverse=False,
             timeout=None,
             in_motion_chain=True,
             min_speed=50,
-            events=[MotionEvent(lambda: scraper.extend(), Pose(40.300145115331745, 91.12285318803002))]
+            events=[MotionEvent(lambda: scraper.extend(), Pose(40.77225794332685, 90.28083792750826))]
         )
     chassis.turn_to_heading(
             heading=140.0,
@@ -31,23 +31,23 @@ def rush_7block_left():
             lock_side=None
         )
     chassis.move_to_pose(
-            desired_pose=Pose(19.059791666666666, 116.7371111111111),
+            desired_pose=Pose(23.054355462131465, 115.09379325907472),
             speed=100,
             reverse=False,
             timeout=None,
             in_motion_chain=False,
-            min_speed=30,
+            min_speed=60,
             events=[]
         )
     chassis.turn_to_heading(
             heading=180,
             speed=100,
-            timeout=200,
+            timeout=1000,
             lock_side=None
         )
     chassis.move_to_pose(
             desired_pose=Pose(3.415374999999999, 116.93768055555554),
-            speed=70,
+            speed=60,
             reverse=False,
             timeout=None,
             in_motion_chain=True,
@@ -74,7 +74,7 @@ def rush_7block_left():
         )
     hood.open()
     intake_sorter.wait_until_opposite_color(1300)
-    intake.stop_intake()
+    intake.score_low_goal_match()
     scraper.retract()
     chassis.distance_reset(
             distance_sensor_0,
@@ -85,7 +85,7 @@ def rush_7block_left():
             90
         )
     chassis.move_to_pose(
-            desired_pose=Pose(27.08256944444444, 106.10693055555555),
+            desired_pose=Pose(26.96222777777776, 107.14989166666666),
             speed=100,
             reverse=False,
             timeout=None,
@@ -93,7 +93,6 @@ def rush_7block_left():
             min_speed=40,
             events=[]
         )
-    intake.score_low_goal()
     chassis.turn_to_heading(
             heading=180,
             speed=100,
@@ -105,7 +104,7 @@ def rush_7block_left():
             90
         )
     chassis.move_to_pose(
-            desired_pose=Pose(45.17200334128732, 106.10693055555555),
+            desired_pose=Pose(43.47259136695075, 107.14989166666666),
             speed=70,
             reverse=True,
             timeout=None,
@@ -114,8 +113,8 @@ def rush_7block_left():
             events=[]
         )
     chassis.move_to_pose(
-            desired_pose=Pose(62.38970579968588, 105.9063611111111),
-            speed=50,
+            desired_pose=Pose(59.74518297215081, 107.14989166666666),
+            speed=40,
             reverse=True,
             timeout=None,
             in_motion_chain=True,

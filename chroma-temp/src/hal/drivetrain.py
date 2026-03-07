@@ -29,7 +29,7 @@ class DriveWrapper:
         #(You're weird if you use tank drive /srs)
 
         #Internal (You probably don't have to change)
-        self.deadband_range = 5
+        self.deadband_range = 2
 
         for motor in self.left_motor_group:
             motor.set_stopping(self.brake_mode)

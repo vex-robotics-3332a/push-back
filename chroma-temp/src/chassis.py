@@ -209,6 +209,12 @@ class Chassis:
         if not in_motion_chain:
             self.drive_wrapper.stop_left()
             self.drive_wrapper.stop_right()
+        
+        for event in events:
+            if not event.has_run:
+                event.force_run()
+                event.has_run = True
+        
         print("exited driving to " + str(desired_pose))
     
     def _calculate_carrot_pose(self, carrot_lead, distance, desired_pose):
@@ -332,10 +338,11 @@ class Chassis:
         vex.wait(1000, vex.MSEC)
         self.drive_for_time(-20, 150)
         self.drive_until_dist(3.5, 40, 1000)
+        self.drive_for_time(-30, 250)
+        self.drive_for_time(30, 150)
         for i in range(3):
             self.arc_for_time(-30, 50, 200)
             self.arc_for_time(50, -30, 200)
-        vex.wait(200, vex.MSEC)
     
     def clear_other_park_zone(self):
         self.drive_until_dist(10, 50, 600)

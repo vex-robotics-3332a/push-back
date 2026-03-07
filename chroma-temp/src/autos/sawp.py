@@ -74,36 +74,36 @@ def sawp():
             270
         )
     chassis.turn_to_heading(
-            heading=61.753505537336714,
+            heading=70.0,
             speed=100,
             timeout=1000,
             lock_side=vex.RIGHT
         )
     hood.close()
     chassis.move_to_pose(
-            desired_pose=Pose(50.80193734141681, 50.71166508965066),
+            desired_pose=Pose(47.74122222222222, 48.74406944444444),
             speed=100,
             reverse=False,
             timeout=None,
             in_motion_chain=True,
             min_speed=40,
-            events=[MotionEvent(lambda: scraper.extend(), Pose(46.90058078738354, 41.42335879436996))]
+            events=[]
         )
     scraper.retract()
     chassis.turn_to_heading(
             heading=94.54585970220758,
             speed=100,
-            timeout=150,
+            timeout=200,
             lock_side=None
         )
     chassis.move_to_pose(
-            desired_pose=Pose(49.23560739984732, 94.06439989280439),
+            desired_pose=Pose(48.18247499999999, 92.34786666666665),
             speed=100,
             reverse=False,
             timeout=None,
             in_motion_chain=True,
             min_speed=30,
-            events=[MotionEvent(lambda: scraper.extend(), Pose(49.57723387102189, 84.60889411876028))]
+            events=[MotionEvent(lambda: scraper.extend(), Pose(48.09972176048709, 84.17034199843727))]
         )
     chassis.turn_to_heading(
             heading=135,
@@ -112,7 +112,7 @@ def sawp():
             lock_side=None
         )
     chassis.move_to_pose(
-            desired_pose=Pose(23.003879637781896, 117.4124571352883),
+            desired_pose=Pose(22.79038333333333, 117.29870555555553),
             speed=100,
             reverse=False,
             timeout=None,
@@ -141,7 +141,7 @@ def sawp():
             timeout=700,
             in_motion_chain=False,
             min_speed=0,
-            events=[MotionEvent(lambda: hood.open(), Pose(36.47452376033058, 117.33881944444443))]
+            events=[MotionEvent(lambda: hood.open(), Pose(36.10702497315692, 117.32082515464184))]
         )
     hood.open()
     vex.wait(1400)
@@ -160,10 +160,10 @@ def sawp():
             timeout=1000,
             in_motion_chain=True,
             min_speed=30,
-            events=[MotionEvent(lambda: hood.close(), Pose(27.55886347506491, 117.04955546741112))]
+            events=[MotionEvent(lambda: hood.close(), Pose(28.046517911566564, 117.05683368132027))]
         )
     hood.close()
-    vex.wait(300)
+    vex.wait(400)
     chassis.distance_reset(
             distance_sensor_0,
             180
@@ -188,46 +188,12 @@ def sawp():
             lock_side=None
         )
     chassis.move_to_pose(
-            desired_pose=Pose(60.94976072132075, 80.86301946188415),
+            desired_pose=Pose(62.18222222222221, 78.74925833333332),
             speed=100,
             reverse=True,
             timeout=1000,
             in_motion_chain=True,
             min_speed=10,
-            events=[MotionEvent(lambda: intake.high_vel_high_goal(), Pose(48.32917291322572, 91.13885757050306))]
+            events=[MotionEvent(lambda: intake.high_vel_high_goal(), Pose(51.86787196199967, 87.73818967122774))]
         )
-    intake_sorter.wait_until_opposite_color(1300)
-    scraper.retract()
-    chassis.move_to_pose(
-            desired_pose=Pose(37.111041666666665, 106.90920833333332),
-            speed=100,
-            reverse=False,
-            timeout=None,
-            in_motion_chain=False,
-            min_speed=30,
-            events=[]
-        )
-    chassis.turn_to_heading(
-            heading=180,
-            speed=100,
-            timeout=1000,
-            lock_side=None
-        )
-    chassis.distance_reset(
-            distance_sensor_0,
-            180
-        )
-    chassis.distance_reset(
-            distance_sensor_270,
-            90
-        )
-    chassis.move_to_pose(
-            desired_pose=Pose(59.775388888888884, 106.90920833333332),
-            speed=60,
-            reverse=True,
-            timeout=None,
-            in_motion_chain=False,
-            min_speed=0,
-            events=[]
-        )
-    
+    intake_sorter.wait_until_opposite_alliance_high_goal(1300)

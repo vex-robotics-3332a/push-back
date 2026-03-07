@@ -91,6 +91,9 @@ class MotionEvent:
         if self.crossed(robot_pose, path_starting_pose) and not self.has_run:
             self.start()
             self.has_run = True
+    
+    def force_run(self):
+        self.start()
 
 class MotionControl:
     def __init__(self, localization, linear_pid=None, horizontal_pid=None, angular_pid=None):
