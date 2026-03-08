@@ -46,6 +46,8 @@ right_motor_a = vex.Motor(vex.Ports.PORT17, vex.GearSetting.RATIO_6_1, False)
 right_motor_b = vex.Motor(vex.Ports.PORT18, vex.GearSetting.RATIO_6_1, False)
 right_motor_c = vex.Motor(vex.Ports.PORT19, vex.GearSetting.RATIO_6_1, True) 
 
+has_run_auto = False
+
 drivetrain = DriveWrapper(
                         left_motor_group=(left_motor_a, left_motor_b, left_motor_c),
                         right_motor_group=(right_motor_a, right_motor_b, right_motor_c),
@@ -178,10 +180,16 @@ def op_control():
         intake_sorter_thread.stop()
     chassis.set_brake_mode(vex.BrakeType.COAST)
     run_opcontrol = True
-    while True:
-        if run_opcontrol:
-            chassis.op_control()
-        vex.wait(20, vex.MSEC)
+
+    if autoSelector.get_selected_auto() == "skills":
+        #Automacro for skills thing
+        autonomous()
+        return
+    else:
+        while True:
+            if run_opcontrol:
+                chassis.op_control()
+            vex.wait(20, vex.MSEC)
 
 # localization_logger = vex.Thread(localization_log)
 # mcl_logger = vex.Thread(log_mcl_info)
@@ -194,9 +202,9 @@ def op_control():
 class AutoSelector:
     def __init__(self, autos: dict[str, callable]):
         global SELECTED_AUTO_MACRO
-        SELECTED_AUTO_MACRO = list(autos.keys())[0]
-        self.autos = autos
         self.auto_index = 0 # index of the current auto in the autos list
+        SELECTED_AUTO_MACRO = list(autos.keys())[self.auto_index]
+        self.autos = autos
     
     def cycle_auto(self):
         global SELECTED_AUTO_MACRO
@@ -256,7 +264,10 @@ def test_dsr():
 
 
 def autonomous():
-    global run_opcontrol
+    global run_opcontrol, has_run_auto
+    if has_run_auto:
+        return
+    has_run_auto = True
     run_opcontrol = False
     timer = vex.Timer()
     start_time = timer.time(vex.SECONDS)
@@ -290,12 +301,19 @@ def autonomous():
 
     localization.start_log_task()
     autoSelector.run_selected_auto()
+    # chassis.clear_other_park_zone()
     # skills()
     # lethread = vex.Thread(intake.score_high_goal_skills)
     # intake_sorter.wait_until_color(vex.Color.BLUE, 4500)
     # intake.stop_intake()
     # intake.keep_high_goal()
-    # vex.wait(300)
+    # vex.wait(350)
+    # descore.extend()
+    # vex.wait(250)
+    # chassis.drive_for_time(40, 250)
+    # descore.retract()
+    # vex.wait(100)
+    # descore.extend()
     # chassis.drive_for_time(40, 100)
     # intake.score_long_goal()
     # chassis.drive_for_time(80, 200)

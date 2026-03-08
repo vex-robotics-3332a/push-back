@@ -39,14 +39,14 @@ def rush_high_goal():
             min_speed=0,
             events=[MotionEvent(lambda: intake.high_vel_high_goal(), Pose(55.651152900502886, 84.91395049462635))]
         )
-    vex.wait(650)
-    intake.keep_high_goal()
+    vex.wait(550)
+    intake.actually_keep_high_goal()
     chassis.move_to_pose(
             desired_pose=Pose(25.67858333333333, 114.73141666666666),
             speed=100,
             reverse=False,
             timeout=None,
-            in_motion_chain=True,
+            in_motion_chain=False,
             min_speed=30,
             events=[MotionEvent(lambda: intake.score_long_goal(), Pose(47.666178802184696, 92.98949265556782))]
         )
@@ -69,7 +69,7 @@ def rush_high_goal():
             min_speed=0,
             events=[]
         )
-    vex.wait(300)
+    vex.wait(500)
     chassis.distance_reset(
             distance_sensor_0,
             180
@@ -100,7 +100,7 @@ def rush_high_goal():
             90
         )
     chassis.move_to_pose(
-            desired_pose=Pose(26.96222777777776, 106.0),
+            desired_pose=Pose(26.520974999999993, 105.54533611111111),
             speed=100,
             reverse=False,
             timeout=None,
@@ -119,7 +119,7 @@ def rush_high_goal():
             90
         )
     chassis.move_to_pose(
-            desired_pose=Pose(43.47259136695075, 106.2),
+            desired_pose=Pose(43.32869444444444, 105.30465277777776),
             speed=70,
             reverse=True,
             timeout=None,
@@ -128,7 +128,7 @@ def rush_high_goal():
             events=[]
         )
     chassis.move_to_pose(
-            desired_pose=Pose(59.74518297215081, 107.14989166666666),
+            desired_pose=Pose(61.01896492498562, 105.30465277777776),
             speed=40,
             reverse=True,
             timeout=None,

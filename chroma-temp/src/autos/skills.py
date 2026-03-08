@@ -56,7 +56,7 @@ def skills():
             desired_pose=Pose(60.850736106695955, 60.70252260657879),
             speed=70,
             reverse=False,
-            timeout=1500,
+            timeout=1350,
             in_motion_chain=False,
             min_speed=0,
             events=[]
@@ -225,7 +225,7 @@ def skills():
             distance_sensor_0,
             0
         )
-    vex.wait(1200)
+    vex.wait(1000)
     chassis.turn_to_heading(
             heading=0,
             speed=100,
@@ -312,12 +312,12 @@ def skills():
             timeout=None,
             in_motion_chain=False,
             min_speed=0,
-            events=[MotionEvent(lambda: scraper.extend(), Pose(95.08311419222986, 49.71515276626141))]
+            events=[MotionEvent(lambda: scraper.extend(), Pose(91.88608670012263, 45.27425829338319))]
         )
     chassis.turn_to_heading(
             heading=280.0,
             speed=100,
-            timeout=1000,
+            timeout=150,
             lock_side=None
         )
     vex.wait(250)
@@ -338,12 +338,14 @@ def skills():
             timeout=600,
             in_motion_chain=False,
             min_speed=10,
-            events=[MotionEvent(lambda: intake.score_high_goal_skills(), Pose(82.29031286389672, 56.323766367926304))]
+            events=[MotionEvent(lambda: intake.score_high_goal_skills(), Pose(81.3689896234902, 57.68048288785416))]
         )
     intake_sorter.wait_until_color(vex.Color.BLUE, 2800)
     intake.stop_intake()
     intake.keep_high_goal()
-    vex.wait(400)
+    vex.wait(350)
+    descore.extend()
+    wait(250)
     chassis.move_to_pose(
             desired_pose=Pose(113.1268611111111, 25.27744444444444),
             speed=100,
@@ -351,8 +353,9 @@ def skills():
             timeout=None,
             in_motion_chain=True,
             min_speed=40,
-            events=[MotionEvent(lambda: intake.score_long_goal(), Pose(87.21545175161032, 52.10874264077249))]
+            events=[MotionEvent(lambda: intake.score_long_goal(), Pose(87.55621820036974, 52.21377404118124))]
         )
+    descore.retract()
     chassis.turn_to_heading(
             heading=0,
             speed=100,
@@ -464,7 +467,7 @@ def skills():
             min_speed=20,
             events=[MotionEvent(lambda: hood.close(), Pose(30.19475644142446, 23.51268277184134))]
         )
-    vex.wait(1200)
+    vex.wait(1000)
     chassis.turn_to_heading(
             heading=180,
             speed=100,

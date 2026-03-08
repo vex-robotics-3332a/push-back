@@ -10,8 +10,14 @@ def interview_demo():
     chassis.start_localization()
     chassis.set_brake_mode(vex.BrakeType.HOLD)
 
+    chassis.turn_to_heading(
+            heading=301.20051460398065,
+            speed=100,
+            timeout=1000,
+            lock_side=None
+        )
     chassis.move_to_pose(
-            desired_pose=Pose(49.54634722222222, 94.47390277777777),
+            desired_pose=Pose(36.91047222222222, 49.14520833333333),
             speed=100,
             reverse=False,
             timeout=None,

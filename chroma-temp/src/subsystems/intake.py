@@ -144,7 +144,7 @@ class Intake:
         if self.intake_mode != IntakeStates.HIGH_GOAL: 
             #thread safety: if the intake mode is changed, stop the intake
             return
-        self.scoring_stage_velocity = -35
+        self.scoring_stage_velocity = -30
         self.second_stage_velocity = 40
         self.first_stage_velocity = 100
 
@@ -156,13 +156,14 @@ class Intake:
             #thread safety: if the intake mode is changed, stop the intake
             return
 
-        self.scoring_stage_velocity = -21
+        self.scoring_stage_velocity = -20
         self.second_stage_velocity = 30
         self.first_stage_velocity = 60
 
         self.spin_first_stage(self.first_stage_velocity)
         self.spin_second_stage(self.second_stage_velocity)
         self.spin_scoring_stage(self.scoring_stage_velocity)
+
 
 
     
@@ -177,8 +178,8 @@ class Intake:
         vex.wait(200, vex.MSEC)
         self.stop_intake()
         self.intake_mode = IntakeStates.HIGH_GOAL
-        self.scoring_stage_velocity = -70
-        self.second_stage_velocity = 70
+        self.scoring_stage_velocity = -40
+        self.second_stage_velocity = 50
         self.first_stage_velocity = 70
 
         self.spin_first_stage(self.first_stage_velocity)
@@ -186,14 +187,22 @@ class Intake:
         self.spin_scoring_stage(self.scoring_stage_velocity)
     
     def keep_high_goal(self):
-        self.scoring_stage_velocity = -29
+        self.scoring_stage_velocity = -20
         self.second_stage_velocity = -100
         self.first_stage_velocity = -100
 
         self.spin_first_stage(self.first_stage_velocity)
         self.spin_second_stage(self.second_stage_velocity)
         self.spin_scoring_stage(self.scoring_stage_velocity)
-        
+    
+    def actually_keep_high_goal(self):
+        self.scoring_stage_velocity = 100
+        self.second_stage_velocity = -100
+        self.first_stage_velocity = -100
+
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
     
     def score_high_goal_without_reverse(self):
         self.intake_mode = IntakeStates.HIGH_GOAL
