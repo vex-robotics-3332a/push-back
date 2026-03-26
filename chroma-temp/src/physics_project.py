@@ -8,15 +8,16 @@ def find_static_mu():
     encoder_reading = 0
     current_voltage_percent = 0
     chassis.set_brake_mode(vex.BrakeType.HOLD)
-    while encoder_reading < 2:
-        chassis.drive_wrapper.reset_position()
+    chassis.drive_wrapper.reset_position()
+    while encoder_reading < 1:
         encoder_reading = (chassis.drive_wrapper.get_left_distance_traveled() + chassis.drive_wrapper.get_right_distance_traveled())/2
         current_voltage_percent += 1
         chassis.drive_at_percent(current_voltage_percent)
+        print(str(chassis.get_avg_torque()) + ", " + str(encoder_reading))
         vex.wait(10, vex.MSEC)
 
     torque = chassis.get_avg_torque()
-    print("Torque: " + str(torque))
+    print("Ending Torque: " + str(torque))
     chassis.stop()
 
 

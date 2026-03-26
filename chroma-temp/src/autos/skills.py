@@ -345,7 +345,7 @@ def skills():
     intake.keep_high_goal()
     vex.wait(350)
     descore.extend()
-    wait(250)
+    vex.wait(250)
     chassis.move_to_pose(
             desired_pose=Pose(113.1268611111111, 25.27744444444444),
             speed=100,

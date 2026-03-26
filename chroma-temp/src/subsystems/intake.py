@@ -121,7 +121,7 @@ class Intake:
         self.intake_mode = IntakeStates.LOW_GOAL
     
     def score_high_goal_skills(self):
-        self.scoring_stage_velocity = -100
+        self.scoring_stage_velocity = -40
         self.second_stage_velocity = -100
         self.first_stage_velocity = -100
 
@@ -133,8 +133,8 @@ class Intake:
         self.stop_intake()
         self.intake_mode = IntakeStates.HIGH_GOAL
 
-        self.scoring_stage_velocity = -35
-        self.second_stage_velocity = 40
+        self.scoring_stage_velocity = -55
+        self.second_stage_velocity = 50
         self.first_stage_velocity = 100
 
         self.spin_first_stage(self.first_stage_velocity)
@@ -144,25 +144,50 @@ class Intake:
         if self.intake_mode != IntakeStates.HIGH_GOAL: 
             #thread safety: if the intake mode is changed, stop the intake
             return
-        self.scoring_stage_velocity = -30
-        self.second_stage_velocity = 40
+        self.scoring_stage_velocity = -40
+        self.second_stage_velocity = 35
         self.first_stage_velocity = 100
 
         self.spin_first_stage(self.first_stage_velocity)
         self.spin_second_stage(self.second_stage_velocity)
         self.spin_scoring_stage(self.scoring_stage_velocity)
-        vex.wait(450, vex.MSEC)
+        vex.wait(250, vex.MSEC)
         if self.intake_mode != IntakeStates.HIGH_GOAL: 
             #thread safety: if the intake mode is changed, stop the intake
             return
 
-        self.scoring_stage_velocity = -20
-        self.second_stage_velocity = 30
+        self.scoring_stage_velocity = -25
+        self.second_stage_velocity = 35
         self.first_stage_velocity = 60
 
         self.spin_first_stage(self.first_stage_velocity)
         self.spin_second_stage(self.second_stage_velocity)
         self.spin_scoring_stage(self.scoring_stage_velocity)
+        vex.wait(400, vex.MSEC)
+        if self.intake_mode != IntakeStates.HIGH_GOAL: 
+            #thread safety: if the intake mode is changed, stop the intake
+            return
+
+        self.scoring_stage_velocity = -20
+        self.second_stage_velocity = 35
+        self.first_stage_velocity = 60
+
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
+        vex.wait(550, vex.MSEC)
+        if self.intake_mode != IntakeStates.HIGH_GOAL: 
+            #thread safety: if the intake mode is changed, stop the intake
+            return
+
+        self.scoring_stage_velocity = -15
+        self.second_stage_velocity = 20
+        self.first_stage_velocity = 60
+
+        self.spin_first_stage(self.first_stage_velocity)
+        self.spin_second_stage(self.second_stage_velocity)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
+
 
 
 
@@ -234,7 +259,7 @@ class Intake:
         if self.intake_mode != IntakeStates.OFF:
             self.stop_intake()
         else:
-            self.high_vel_high_goal()
+            self.score_high_goal_skills()
     
     def toggle_low_goal(self):
         if self.intake_mode != IntakeStates.OFF:

@@ -21,7 +21,7 @@ import math
 from helpers import angle_difference
 from gui import GUI, InfoBox, Button
 from path_planning import Path, CubicBezierCurve
-
+from physics_project import find_static_mu, find_kinetic_mu
 #subsystems
 from subsystems.parkZoneSense import ParkZoneSense
 from subsystems.intake import Intake, IntakeSorter, IntakeLift
@@ -94,13 +94,15 @@ run_opcontrol = True
 #motion control
 linear_pid = PID(3.05, 0, 0.9, 10)
 angular_pid = PID(1.2, 0, 5)
+pure_pursuit_pid = PID(0.5, 0, 5)
 # angular_pid = PID(1, 0, 0)
 
 motion_control = MotionControl(
     #motion control supports a  seperate lateral pid depending on the controller but angular delta does not need a seperate one
     localization=localization, 
     linear_pid=linear_pid,
-    angular_pid=angular_pid)
+    angular_pid=angular_pid,
+    pure_pursuit_pid=pure_pursuit_pid)
 
 #Chassis
 chassis = Chassis(
@@ -225,10 +227,12 @@ from autos.rush_7block_left import rush_7block_left
 from autos.rush_7block_right import rush_7block_right
 from autos.rush_high_goal import rush_high_goal
 from autos.rush_low_goal import rush_low_goal
+from autos.rush_low_goal_elim import rush_low_goal_elim
 from autos.sawp import sawp
 from autos.skills import skills
 from autos.interview_demo import interview_demo
 autos = {
+    "rush_low_goal_elim": rush_low_goal_elim,
     "rush_7block_left": rush_7block_left,
     "rush_7block_right": rush_7block_right,
     "rush_high_goal": rush_high_goal,
@@ -267,16 +271,22 @@ def autonomous():
     global run_opcontrol, has_run_auto
     if has_run_auto:
         return
-    has_run_auto = True
+    # has_run_auto = True
     run_opcontrol = False
     timer = vex.Timer()
     start_time = timer.time(vex.SECONDS)
-    # chassis.initialize(Pose(0, 0, 0))
-    # chassis.start_localization()
+    chassis.initialize(Pose(0, 0, 0))
+    chassis.start_localization()
     
     # chassis.move_to_pose(Pose(48, 0, 0), 40)
     # print("encoder val: " + str(linear_tracker.encoder.position()))
     chassis.set_brake_mode(vex.BrakeType.HOLD)
+    #p3 used to be 37,10
+    path = Path([CubicBezierCurve(Pose(0, 0, 0), Pose(24, 0, 0), Pose(20, 15, 0), Pose(40, 15, 0), 100, 0.1)])
+    chassis.follow(path, 10, look_ahead_scale = 0.09, min_speed = 35)  
+    # chassis.move_to_pose(Pose(24, 0, 0), 100)
+    # chassis.move_to_pose(Pose(24, 0, 0), 100, min_speed = 100, in_motion_chain = True)
+    # chassis.stop()
     # intake.score_long_goal()
     # # descore.extend()
     # chassis.drive_for_time(45, 1300)
@@ -299,8 +309,8 @@ def autonomous():
     # vex.wait(100)
     # chassis.drive_for_time(-30, 400)
 
-    localization.start_log_task()
-    autoSelector.run_selected_auto()
+    # localization.start_log_task()
+    # autoSelector.run_selected_auto()
     # chassis.clear_other_park_zone()
     # skills()
     # lethread = vex.Thread(intake.score_high_goal_skills)

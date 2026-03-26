@@ -100,7 +100,7 @@ def rush_high_goal():
             90
         )
     chassis.move_to_pose(
-            desired_pose=Pose(26.520974999999993, 105.54533611111111),
+            desired_pose=Pose(26.36474339349763, 104.6791906928837),
             speed=100,
             reverse=False,
             timeout=None,
@@ -119,16 +119,16 @@ def rush_high_goal():
             90
         )
     chassis.move_to_pose(
-            desired_pose=Pose(43.32869444444444, 105.30465277777776),
-            speed=70,
+            desired_pose=Pose(42.77185843479124, 104.6791906928837),
+            speed=50,
             reverse=True,
             timeout=None,
             in_motion_chain=True,
-            min_speed=60,
+            min_speed=40,
             events=[]
         )
     chassis.move_to_pose(
-            desired_pose=Pose(61.01896492498562, 105.30465277777776),
+            desired_pose=Pose(58.78638740213525, 104.6791906928837),
             speed=40,
             reverse=True,
             timeout=None,

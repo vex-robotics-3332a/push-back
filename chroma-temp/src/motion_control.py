@@ -4,13 +4,13 @@ import vex
 
 
 class PID:
-    def __init__(self, Kp, Ki, Kd, slew=float("inf"), min_power=0):
+    def __init__(self, Kp, Ki, Kd, slew=float("inf")):
         #I never use Ki so good luck with that (and anti-windup idfk what that does)
         self.kp = Kp
         self.ki = Ki
         self.kd = Kd
         self.slew = slew
-        self.min_power = min_power
+        self.min_power = 0
         
         self.previous_error = 0
         self.previous_integral = 0
@@ -27,10 +27,14 @@ class PID:
         self.output_power = self.previous_power
         self.is_locked = False
         self.locked_power = 0
+        self.min_power = 0
     
     def set_inital_output_power(self, output_power):
         self.output_power = output_power
         self.previous_power = output_power
+    
+    def set_min_power(self, min_power):
+        self.min_power = min_power
     
     def get_power(self, error, scaler=1):
         #My coach did advise me to add a scaler to PID of current speed/100 (so changes remain as a consistent percentage)
@@ -44,7 +48,7 @@ class PID:
         derivative = (error - self.previous_error) * self.kd
         output_power = (proportional + integral + derivative) * scaler
 
-        if abs(output_power) < self.min_power:
+        if abs(output_power) < self.min_power and output_power != 0:
             output_power = self.min_power * output_power/abs(output_power)
 
         power_change = output_power - self.previous_power
@@ -96,24 +100,28 @@ class MotionEvent:
         self.start()
 
 class MotionControl:
-    def __init__(self, localization, linear_pid=None, horizontal_pid=None, angular_pid=None):
+    def __init__(self, localization, linear_pid=None, horizontal_pid=None, angular_pid=None, pure_pursuit_pid=None):
         #localization object is required to get pose
         self.localization = localization
         self.linear_pid = linear_pid
         self.horizontal_pid = horizontal_pid
         self.angular_pid = angular_pid
-        
+        self.pure_pursuit_pid = pure_pursuit_pid
         self.MAX_MV = 12700
     
+    @staticmethod
     def desaturate(left_power, right_power):
-        if left_power > 12700:
-            left_power * 12700/left_power
-            right_power * 12700/left_power
-        elif right_power > 12700:
-            left_power * 12700/right_power
-            right_power * 12700/right_power
-        
+        max_power = max(abs(left_power), abs(right_power))
+        if max_power > 12700:
+            scale = 12700 / max_power
+            left_power *= scale
+            right_power *= scale
         return left_power, right_power
+    
+    def clamp(self, max_speed, speed):
+        if abs(speed) > max_speed:
+            speed = max_speed * speed/abs(speed)
+        return speed
     
     def reset_pid(self):
         if self.linear_pid:
@@ -158,71 +166,36 @@ class MotionControl:
 
         return CartesianVector(linear_vel, horizontal_vel)
     
-    def get_arced_motion(self, max_speed, current_pose, desired_pose, reverse):
-        desired_heading = normalize_to_360(math.degrees(math.atan2(desired_pose.y - current_pose.y, desired_pose.x - current_pose.x)))
-        if reverse:
-            # Reverse orientation: face 180° opposite to the target bearing
-            delta_heading = angle_difference(current_pose.heading, desired_heading + 180)
-        else:
-            delta_heading = angle_difference(current_pose.heading, desired_heading)
-
-        linear_error = current_pose.signed_distance_to(desired_pose) * (1 - (abs(delta_heading)/90))
-        horizontal_error = delta_heading
+    def get_pure_pursuit_motion(self, robot_pose, lookahead_pose, dynamic_lookahead, max_speed, current_distance, total_distance, reverse):
+        #find curvature in pure pursuit:
+        #11.5 is currently a placeholder for the track width
+        rel_vec = CartesianVector(lookahead_pose.x - robot_pose.x, lookahead_pose.y - robot_pose.y)
+        rel_vec = rel_vec.rotate(-(robot_pose.heading + (180 if reverse else 0)))
+        try:
+            curvature = (2 * rel_vec.y) / (rel_vec.magnitude()**2)
+        except ZeroDivisionError:
+            curvature = 0
+        
+        linear_error = abs((total_distance + dynamic_lookahead) - current_distance) * (-1 if reverse else 1)
         linear_vel = self.linear_pid.get_power(linear_error)
-        horizontal_vel = self.angular_pid.get_power(horizontal_error)
+        curvature_limit = max_speed/(abs(curvature) * 11.5/2 + 1)
+
+        if abs(linear_vel) > curvature_limit: 
+            linear_vel = curvature_limit * linear_vel/abs(linear_vel)
 
         if abs(linear_vel) > max_speed:
             linear_vel = max_speed * linear_vel/abs(linear_vel)
 
-        return CartesianVector(linear_vel, horizontal_vel)
-    
-    def get_stanley_motion(self, max_speed, current_speed, current_pose, curvature, path_pose, current_distance, max_distance, reverse, kv, k, tval):
-        #So far only doing sideways
-        #max_speed is temporary until 1dmp is implemented
-        rel_vec = CartesianVector(path_pose.x - current_pose.x, path_pose.y - current_pose.y)
-        rel_vec = rel_vec.rotate(-path_pose.heading)
-
-        heading_to_path = math.degrees(math.atan2(rel_vec.y, current_speed/kv))
-        heading_error = current_pose.heading_to(path_pose) + heading_to_path
-
-        print("c/kv: " + str(current_speed/kv))
-        print("rel_vec.y: " + str(rel_vec.y))
-        print("(" + str(current_pose.x) + ", " + str(current_pose.y) + ")" + "ang: " + str(heading_error + current_pose.heading))
-
-        if reverse:
-            heading_error += 180
+        horizontal_feedforward = curvature * linear_vel * 11.5/2 * (-1 if reverse else 1)
         
-        horizontal_error = self.angular_pid.get_power(heading_error)
-        linear_error = max_distance - current_distance
-        linear_vel = self.linear_pid.get_power(linear_error)
+        horizontal_error = angle_difference(robot_pose.heading, robot_pose.angle_to(lookahead_pose) + (180 if reverse else 0))
+        horizontal_pid = self.pure_pursuit_pid.get_power(horizontal_error)
+        # print(str(round(horizontal_feedforward, 2)) + ", " + str(round(horizontal_pid, 2)))
+        horizontal_vel = horizontal_feedforward + horizontal_pid
+        left_power = linear_vel - horizontal_vel
+        right_power = linear_vel + horizontal_vel
+        left_power, right_power = self.desaturate(left_power, right_power)
         
-        # Scale speed based on curvature to prevent saturation/tipping
-        # Formula: v_new = v_old / (1 + k * |curvature|)
-        # This prevents the negative speed bug found in subtraction methods
-
-
-        # Cap speed based on curvature instead of scaling
-        # This prevents "sluggishness" by allowing full acceleration until the safe cornering speed is reached.
-        # Logic: max_speed / (1 + curvature * k) approximates the kinematic limit for differential drive.
-        speed_limit = max_speed / (1 + curvature * k)
-        
-        if abs(linear_vel) > speed_limit:
-            linear_vel = speed_limit * (1 if linear_vel > 0 else -1)
-        
-
-        # print("curve speed limit: " + str(speed_limit))
-        # print("linear vel: " + str(linear_vel))
-        return CartesianVector(linear_vel, horizontal_error)
-    
-    def clamp(self, max_clamped_speed, speed):
-        return max_clamped_speed * speed/abs(speed) if abs(speed) > max_clamped_speed else speed
+        return left_power, right_power
 
         
-        
-        
-
-        
-
-        
-    
-    

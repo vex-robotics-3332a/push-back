@@ -1,6 +1,7 @@
 from localization import Localization
 from main import distance_sensor_0
 from motion_control import MotionControl
+from path_planning import Path
 from hal.drivetrain import DriveWrapper
 from helpers import CartesianVector, angle_difference, Pose
 import vex
@@ -56,7 +57,7 @@ class Chassis:
     def op_control(self):
         self.drive_wrapper.op_control()
 
-    def turn_to_heading(self, heading, speed, timeout=1000, lock_side=None):
+    def turn_to_heading(self, heading, speed, timeout=1000, min_speed=0, lock_side=None):
         self.motion_control.reset_pid()
         error = angle_difference(self.localization.pose.heading, heading)
         timer = vex.Timer()
@@ -65,7 +66,7 @@ class Chassis:
         previous_vel = (abs(self.drive_wrapper.get_left_velocity()) + abs(self.drive_wrapper.get_right_velocity())) / 2
         #if the previous velocity was a turn then this ensures it won't be 0
         self.motion_control.angular_pid.set_inital_output_power(previous_vel)
-
+        self.motion_control.angular_pid.set_min_power(min_speed)
 
         while abs(error) > self.angular_early_exit_range:
             if (timer.time(vex.MSEC) - start_time) > timeout:
@@ -108,50 +109,6 @@ class Chassis:
             vex.wait(10, vex.MSEC)
         self.drive_wrapper.stop_left()
         self.drive_wrapper.stop_right()
-
-    def move_to_arced_pose(self, desired_pose, speed, reverse = False, timeout=None, in_motion_chain=False):
-        timeout_timer = vex.Timer()
-        self.motion_control.reset_pid()
-        robot_pose = self.localization.pose
-        error = robot_pose.signed_distance_to(desired_pose)
-        initial_error = error
-        if timeout != None:
-            autoTimeout = timeout
-        else:
-            autoTimeout = abs(error)/self.drive_rate_per_second * 2 * 1000
-
-        has_reached_max_speed = False
-        initial_angle = math.degrees(math.atan2(desired_pose.y - robot_pose.y, desired_pose.x - robot_pose.x))
-        while timeout_timer.time(vex.MSEC) < autoTimeout:
-
-            #Please test new exit condition @home
-            rel_vec = CartesianVector(robot_pose.x - desired_pose.x, robot_pose.y - desired_pose.y).rotate(-initial_angle)
-            if rel_vec.x + self.linear_early_exit_range >= 0:
-                print("rel_vec y: " + str(rel_vec.y))
-                break
-
-            robot_pose = self.localization.pose
-            error = robot_pose.signed_distance_to(desired_pose)
-            motion_vector = self.motion_control.get_arced_motion(speed, robot_pose, desired_pose, reverse)
-
-            linear_speed = motion_vector.x
-            horizontal_speed = motion_vector.y
-                    
-            if abs(error) < self.angular_clamp_distance:
-                horizontal_speed = self.motion_control.clamp(self.max_clamped_speed, horizontal_speed)
-
-            if in_motion_chain and abs(error) > abs(initial_error/3):
-                #if it's in a motion chain, any good PID should reach max speed at ~a third of the way. Stops PID from scaling down
-                linear_speed = -speed if reverse else speed
-
-            self.drive_wrapper.spin_left_v(linear_speed - horizontal_speed)
-            self.drive_wrapper.spin_right_v(linear_speed + horizontal_speed)
-            vex.wait(10, vex.MSEC)
-
-        if not in_motion_chain:
-            self.drive_wrapper.stop_left()
-            self.drive_wrapper.stop_right()
-        
     
     def move_to_pose(self, desired_pose, speed, reverse = False, timeout=None, in_motion_chain=None, min_speed=0, events=[]):
         print("started driving to " + str(desired_pose))
@@ -162,10 +119,10 @@ class Chassis:
         error = robot_pose.signed_distance_to(desired_pose)
         inital_error = error
 
-        if in_motion_chain:
-            previous_vel = (self.drive_wrapper.get_left_velocity() + self.drive_wrapper.get_right_velocity())/2
-            self.motion_control.linear_pid.set_inital_output_power(previous_vel)
-            print("previous power: " + str(previous_vel))
+        previous_vel = (self.drive_wrapper.get_left_velocity() + self.drive_wrapper.get_right_velocity())/2
+        self.motion_control.linear_pid.set_inital_output_power(previous_vel)
+
+        self.motion_control.linear_pid.set_min_power(min_speed)
 
         if timeout != None:
             autoTimeout = timeout
@@ -193,9 +150,6 @@ class Chassis:
             #angular clamp
             if abs(error) < self.angular_clamp_distance:
                 horizontal_speed = self.motion_control.clamp(self.max_clamped_speed, horizontal_speed)
-
-            if in_motion_chain and abs(error) < abs(inital_error/2) and abs(linear_speed) < abs(min_speed):
-                linear_speed = min_speed * linear_speed/abs(linear_speed)
 
             #angular clamp
             self.drive_wrapper.spin_left_v(linear_speed - horizontal_speed)
@@ -276,117 +230,43 @@ class Chassis:
             self.drive_wrapper.stop_left()
             self.drive_wrapper.stop_right()
         
-    def follow(self, path: Path, kv: float, k: float, timeout: float =None, reverse: bool =False):
+    def follow(self, path: Path, look_ahead, look_ahead_scale=0.05, min_speed=0, timeout=float("inf"), reverse=False):
         self.motion_control.reset_pid()
+        self.motion_control.linear_pid.set_min_power(min_speed)
         timeout_timer = vex.Timer()
-        if timeout != None:
-            autoTimeout = timeout
-        else:
-            autoTimeout = path.length()/self.drive_rate_per_second * 2 * 1000
-    
-        previous_speed = 0
-        while True:
+        robot_pose = self.localization.pose
+        while timeout_timer.time(vex.MSEC) < timeout:
             robot_pose = self.localization.pose
-            while True:
-                if path.get_current().distance_to(robot_pose) >= path.get_next().distance_to(robot_pose):
-                    path.move_to_next_point()
-                    if path.done():
-                        break
-                else:
-                    break
-            
-            if path.done():
+            #for desmos logging
+            print("(" + str(round(robot_pose.x, 2)) + ", " + str(round(robot_pose.y, 2)) + ")")
+            if path.done(robot_pose, 0):
                 break
-        
+
+            #Scan for points close to lookahead distance
+            #We are imitating pure pursuit by choosing a point that is roughly our lookahead distance away
+            #At least in vex +- up to 1" in lookahead isn't too bad
+
+            #dynamic lookahead
+            velocity = (self.drive_wrapper.get_left_velocity() + self.drive_wrapper.get_right_velocity()) / 2
+            dynamic_look_ahead = look_ahead + velocity * look_ahead_scale
+            while True:
+                if path.get_current().distance_to(robot_pose) >= dynamic_look_ahead:
+                    #Found the approximate lookahead point
+                    break
+                else: 
+                    path.move_to_next_point()
             
-            #update once 1dmp is implemented
-            current_speed = (self.drive_wrapper.get_left_velocity() + self.drive_wrapper.get_right_velocity()) / 2
-            motion_vector = self.motion_control.get_stanley_motion(path.get_speed(), current_speed, robot_pose, path.get_curvature(), path.get_current(), path.current_distance, path.length(), reverse, kv, k, path.tval)
-            # print("linear speed: " + str(motion_vector.x) + "| horizontal speed: " + str(motion_vector.y))
-            left_speed = motion_vector.x - motion_vector.y
-            right_speed = motion_vector.x + motion_vector.y
-
-
-            previous_speed = motion_vector.x
+            left_speed, right_speed = self.motion_control.get_pure_pursuit_motion(robot_pose, path.get_current(), dynamic_look_ahead, path.get_speed(), path.current_distance, path.length(), reverse)
             self.drive_wrapper.spin_left_v(left_speed)
             self.drive_wrapper.spin_right_v(right_speed)
-
-            #may need to change for multiple cubics
-
-
             vex.wait(10, vex.MSEC)
         
         self.drive_wrapper.stop_left()
         self.drive_wrapper.stop_right()
-    
-    def drive_until_dist(self, distance, speed, timeout=float("inf")):
-        time_timer = vex.Timer()
-        self.drive_wrapper.spin_left_v(speed)
-        self.drive_wrapper.spin_right_v(speed)
-        while time_timer.time(vex.MSEC) < timeout:
-            distance_sensor_0.update()
-            if distance_sensor_0.distance <= distance and speed > 0:
-                break
-            if distance_sensor_0.distance >= distance and speed < 0:
-                break
-        self.drive_wrapper.stop_left()
-        self.drive_wrapper.stop_right()
-    
-    def clear_park_zone(self):
-        #macro to clear park zone
-        self.drive_until_dist(8, 30, 1000)          
-        vex.wait(1000, vex.MSEC)
-        self.drive_for_time(-20, 150)
-        self.drive_until_dist(3.5, 40, 1000)
-        self.drive_for_time(-30, 250)
-        self.drive_for_time(30, 150)
-        for i in range(3):
-            self.arc_for_time(-30, 50, 200)
-            self.arc_for_time(50, -30, 200)
-    
-    def clear_other_park_zone(self):
-        self.drive_until_dist(10, 45, 800)
-        self.turn_to_heading(0, 100, 100, None)
-        self.clear_park_zone()
-    
-    def exit_park_zone(self):
-        self.drive_for_time(-50, 600)
-        while self.localization.imu.roll() > 5.5:
-            print("rollin!!!")
-            self.drive_for_time(-50, 10, False)
-            vex.wait(10)
-        self.drive_until_dist(23, -25, 1000)
-        
-        
-        
-
-    #FOR PHYSICS PROJECT
-    
-    def drive_at_percent(self, percent):
-        self.drive_wrapper.spin_left_v(percent)
-        self.drive_wrapper.spin_right_v(percent)
-
-    def get_avg_torque(self):
-        return (self.drive_wrapper.get_left_torque() + self.drive_wrapper.get_right_torque()) / 2
-    
-    def shake(self, times):
-        for _ in range(times):
-            self.arc_for_time(30, -30, 100)
-            self.arc_for_time(-30, 30, 100)
-
-            
-
-            
 
 
-            
-
-
+                
             
             
-
-
-        
-        
-        
+            
         
