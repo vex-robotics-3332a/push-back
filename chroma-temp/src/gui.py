@@ -45,7 +45,8 @@ class GUI:
             for to_render in self.to_render.values():
                 to_render.render()
             self.brain.screen.render()
-            vex.wait(10, vex.MSEC)
+            #to stop potential tracking issue?
+            vex.wait(50, vex.MSEC)
     
 
 class Rectangle:
@@ -67,7 +68,7 @@ class Rectangle:
 
 
 class InfoBox:
-    def __init__(self, tag: str, xy: tuple[int, int], value_function, gui: GUI,tag_color=vex.Color.BLUE, tag_size=vex.FontType.PROP20):
+    def __init__(self, tag: str, xy: tuple[int, int], value_function, gui: GUI,tag_color=vex.Color.WHITE, tag_size=vex.FontType.PROP20):
         self.tag = tag
         self.tag_color = tag_color
         self.tag_size = tag_size

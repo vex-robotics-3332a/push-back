@@ -1,5 +1,5 @@
 from localization import Localization
-from main import distance_sensor_0
+from main import distance_sensor_0, intake_lift
 from motion_control import MotionControl
 from path_planning import Path
 from hal.drivetrain import DriveWrapper
@@ -49,6 +49,7 @@ class Chassis:
         self.localization.initialize(pose, True)
 
     def start_localization(self):
+        print("Started tracking task!")
         self.localization.start()
     
     def set_brake_mode(self, brake_mode):
@@ -57,7 +58,9 @@ class Chassis:
     def op_control(self):
         self.drive_wrapper.op_control()
 
-    def turn_to_heading(self, heading, speed, timeout=1000, min_speed=0, lock_side=None):
+    def turn_to_heading(self, heading, speed, timeout=1000, min_speed=0, lock_side=None, in_motion_chain=False, angular_early_exit_range=None):
+        if angular_early_exit_range is None:
+            angular_early_exit_range = self.angular_early_exit_range
         self.motion_control.reset_pid()
         error = angle_difference(self.localization.pose.heading, heading)
         timer = vex.Timer()
@@ -68,7 +71,7 @@ class Chassis:
         self.motion_control.angular_pid.set_inital_output_power(previous_vel)
         self.motion_control.angular_pid.set_min_power(min_speed)
 
-        while abs(error) > self.angular_early_exit_range:
+        while abs(error) > angular_early_exit_range:
             if (timer.time(vex.MSEC) - start_time) > timeout:
                 break
             error = angle_difference(self.localization.pose.heading, heading)
@@ -84,8 +87,9 @@ class Chassis:
                 self.drive_wrapper.stop_right()
             vex.wait(10, vex.MSEC)
         print('Turn to heading complete')
-        self.drive_wrapper.stop_left()
-        self.drive_wrapper.stop_right()
+        if not in_motion_chain:
+            self.drive_wrapper.stop_left()
+            self.drive_wrapper.stop_right()
     
     def stop(self):
         self.drive_wrapper.stop_left()
@@ -230,11 +234,15 @@ class Chassis:
             self.drive_wrapper.stop_left()
             self.drive_wrapper.stop_right()
         
-    def follow(self, path: Path, look_ahead, look_ahead_scale=0.05, min_speed=0, timeout=float("inf"), reverse=False):
+    def follow(self, path: Path, look_ahead=10, look_ahead_scale=0.09, min_speed=20, timeout=float("inf"), reverse=False, in_motion_chain=False, events=[]):
         self.motion_control.reset_pid()
         self.motion_control.linear_pid.set_min_power(min_speed)
         timeout_timer = vex.Timer()
         robot_pose = self.localization.pose
+        starting_pose = robot_pose
+        previous_vel = (self.drive_wrapper.get_left_velocity() + self.drive_wrapper.get_right_velocity()) / 2
+        self.motion_control.linear_pid.set_inital_output_power(previous_vel)
+
         while timeout_timer.time(vex.MSEC) < timeout:
             robot_pose = self.localization.pose
             #for desmos logging
@@ -252,21 +260,65 @@ class Chassis:
             while True:
                 if path.get_current().distance_to(robot_pose) >= dynamic_look_ahead:
                     #Found the approximate lookahead point
+                    current_pose = path.get_current()
+                    # print("(" + str(round(current_pose.x, 2)) + ", " + str(round(current_pose.y, 2)) + ")")
                     break
+
                 else: 
                     path.move_to_next_point()
+            
+            if len(events) != 0:
+                for event in events:
+                    event.run(robot_pose, starting_pose)
             
             left_speed, right_speed = self.motion_control.get_pure_pursuit_motion(robot_pose, path.get_current(), dynamic_look_ahead, path.get_speed(), path.current_distance, path.length(), reverse)
             self.drive_wrapper.spin_left_v(left_speed)
             self.drive_wrapper.spin_right_v(right_speed)
             vex.wait(10, vex.MSEC)
         
-        self.drive_wrapper.stop_left()
-        self.drive_wrapper.stop_right()
+        if not in_motion_chain:
+            self.drive_wrapper.stop_left()
+            self.drive_wrapper.stop_right()
 
-
+        for event in events:
+            if not event.has_run:
+                event.force_run()
+                event.has_run = True
                 
             
+    def drive_until_dist(self, distance, speed, timeout=float("inf")):
+        time_timer = vex.Timer()
+        self.drive_wrapper.spin_left_v(speed)
+        self.drive_wrapper.spin_right_v(speed)
+        while time_timer.time(vex.MSEC) < timeout:
+            distance_sensor_0.update()
+            if distance_sensor_0.distance <= distance and speed > 0:
+                break
+            if distance_sensor_0.distance >= distance and speed < 0:
+                break
+        self.drive_wrapper.stop_left()
+        self.drive_wrapper.stop_right()        
             
-            
-        
+    def clear_park_zone(self):
+        #macro to clear park zone
+        self.drive_until_dist(8.4, 50, 1000)    
+        vex.wait(350)      
+        self.drive_for_time(-25, 250)
+        self.drive_until_dist(3.5, 60, 2000)
+        self.drive_for_time(-30, 250)
+        self.arc_for_time(30, 0, 100)
+        self.arc_for_time(0, 30, 100)
+        self.drive_for_time(-20, 100)
+        vex.wait(350)
+
+    def clear_other_park_zone(self):
+        self.drive_until_dist(10, 40, 1000)
+        self.clear_park_zone()
+
+    def exit_park_zone(self):
+        self.drive_for_time(-50, 750)
+        while abs(self.localization.imu.roll()) > 5.5:
+            print("rollin!!!")
+            self.drive_for_time(-50, 10, False)
+            vex.wait(10)
+        self.drive_until_dist(23, -25, 1000)

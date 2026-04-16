@@ -2,7 +2,6 @@ from helpers import CartesianVector, angle_difference, normalize_to_360
 import math
 import vex
 
-
 class PID:
     def __init__(self, Kp, Ki, Kd, slew=float("inf")):
         #I never use Ki so good luck with that (and anti-windup idfk what that does)

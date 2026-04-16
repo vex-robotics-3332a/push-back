@@ -5,6 +5,8 @@ class DriveWrapper:
     def __init__(self,
                 left_motor_group: tuple,
                 right_motor_group: tuple,
+                left_ignore: tuple,
+                right_ignore: tuple,
                 wheel_diameter: float,
                 gear_ratio: float,
                 linear_axis_joystick: any,
@@ -13,6 +15,8 @@ class DriveWrapper:
                 ) -> None:
         self.left_motor_group = left_motor_group
         self.right_motor_group = right_motor_group
+        self.left_ignore = left_ignore
+        self.right_ignore = right_ignore
         self.wheel_diameter = wheel_diameter
 
         #gear_ratio is input/output, or gear the motor is connected to / gear the wheel is connected to
@@ -47,15 +51,19 @@ class DriveWrapper:
     
     def get_left_degrees(self) -> float:
         total = 0
-        for motor in self.left_motor_group:
-            total += motor.position(vex.DEGREES)
-        return total / len(self.left_motor_group)
+        for motor_index in range(len(self.left_motor_group)):
+            if motor_index in self.left_ignore:
+                continue
+            total += self.left_motor_group[motor_index].position(vex.DEGREES)
+        return total / (len(self.left_motor_group) - len(self.left_ignore))
 
     def get_right_degrees(self) -> float:
         total = 0
-        for motor in self.right_motor_group:
-            total += motor.position(vex.DEGREES)
-        return total / len(self.right_motor_group)
+        for motor_index in range(len(self.right_motor_group)):
+            if motor_index in self.right_ignore:
+                continue
+            total += self.right_motor_group[motor_index].position(vex.DEGREES)
+        return total / (len(self.right_motor_group) - len(self.right_ignore))
 
 
     def get_left_distance_traveled(self) -> float:
@@ -66,15 +74,19 @@ class DriveWrapper:
 
     def get_left_velocity(self) -> float:
         total = 0
-        for motor in self.left_motor_group:
-            total += motor.velocity(vex.PERCENT)
-        return total / len(self.left_motor_group)
+        for motor_index in range(len(self.left_motor_group)):
+            if motor_index in self.left_ignore:
+                continue
+            total += self.left_motor_group[motor_index].velocity(vex.PERCENT)
+        return total / (len(self.left_motor_group) - len(self.left_ignore))
 
     def get_right_velocity(self) -> float:
         total = 0
-        for motor in self.right_motor_group:
-            total += motor.velocity(vex.PERCENT)
-        return total / len(self.right_motor_group)
+        for motor_index in range(len(self.right_motor_group)):
+            if motor_index in self.right_ignore:
+                continue
+            total += self.right_motor_group[motor_index].velocity(vex.PERCENT)
+        return total / (len(self.right_motor_group) - len(self.right_ignore))
 
     
 
@@ -147,3 +159,17 @@ class DriveWrapper:
         for motor in self.right_motor_group:
             total_torque += motor.torque()
         return total_torque / len(self.right_motor_group)
+    
+    def get_velocity_SI_units(self) -> float:
+        #for physics project
+        #TODO: one of the motors is FUCKED rn
+        left_vel = 0
+        for motor in self.left_motor_group:
+            left_vel += motor.velocity(vex.RPM)
+        left_vel /= len(self.left_motor_group)
+        right_vel = 0
+        for motor in self.right_motor_group:
+            right_vel += motor.velocity(vex.RPM)
+        right_vel /= len(self.right_motor_group)
+
+        return (left_vel + right_vel)/(2 * 60) * (self.wheel_diameter/39.37 * math.pi) #Frequency * circumference to get m/s

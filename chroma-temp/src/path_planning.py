@@ -3,7 +3,7 @@ import math
 
 class CubicBezierCurve:
     #storing bezier as an actual bezier instead of point list
-    def __init__(self, p0: Pose, p1: Pose, p2: Pose, p3: Pose, speed: float, resolution):
+    def __init__(self, p0: Pose, p1: Pose, p2: Pose, p3: Pose, speed: float, resolution: float):
         self.p0 = p0
         self.p1 = p1
         self.p2 = p2
@@ -52,6 +52,7 @@ class CubicBezierCurve:
 class Path:
     def __init__(self, beziers: list[CubicBezierCurve]):
         self.beziers = beziers
+        #if true, sets the first point of each bezier to the current robot pose
         self.current_bezier_index = 0
         #rough distance between each point on the path
         self.current_distance = 0

@@ -32,7 +32,7 @@ class Localization:
             self.pose.heading = current_theta
             self.pose.heading = current_theta
             previous_theta = current_theta
-            vex.wait(3, vex.MSEC)
+            vex.wait(10, vex.MSEC)
     
     def log_task(self):
         timer = vex.Timer()
@@ -41,11 +41,10 @@ class Localization:
             rounded_pose = self.pose.get_rounded()
             timestamp = timer.time(vex.MSEC) - start_time
             print("p: " + rounded_pose + "| t: " + str(timestamp))
-            vex.wait(50, vex.MSEC)
+            vex.wait(100, vex.MSEC)
     
     def start_log_task(self):
         log_thread = vex.Thread(self.log_task)   
 
     def start(self):
-        print("Starting localization")
         odom_thread = vex.Thread(self.odometry_task)

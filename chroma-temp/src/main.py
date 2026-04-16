@@ -51,6 +51,8 @@ has_run_auto = False
 drivetrain = DriveWrapper(
                         left_motor_group=(left_motor_a, left_motor_b, left_motor_c),
                         right_motor_group=(right_motor_a, right_motor_b, right_motor_c),
+                        left_ignore = (0,),
+                        right_ignore = (),
                         wheel_diameter=3.25,
                         gear_ratio=36/48,
                         linear_axis_joystick=controller.axis3,
@@ -58,13 +60,13 @@ drivetrain = DriveWrapper(
                         brake_mode=vex.BrakeType.HOLD)
 
 #Localization setup configuration
-imu = Imu(vex.Inertial(vex.Ports.PORT21))
+imu = Imu(vex.Inertial(vex.Ports.PORT20))
 
 # Distance sensors (hardware) and offsets aligned to simulator
-distance_sensor_0 = DistanceSensor(vex.Distance(vex.Ports.PORT7), Pose(3.875, -4, 0))
+distance_sensor_0 = DistanceSensor(vex.Distance(vex.Ports.PORT7), Pose(3.76, -4, 0))
 distance_sensor_90 = DistanceSensor(vex.Distance(vex.Ports.PORT8), Pose(-4.875, 4.25, 90))
 # distance_sensor_180 = DistanceSensor(vex.Distance(vex.Ports.PORT9), Pose(-3.75, -3.125, 180))
-distance_sensor_270 = DistanceSensor(vex.Distance(vex.Ports.PORT10), Pose(-4.25, -4.25, 270))
+distance_sensor_270 = DistanceSensor(vex.Distance(vex.Ports.PORT10), Pose(-4.875, -4.25, 270))
 
 #Odometry
 
@@ -250,6 +252,7 @@ gui.add_to_render(InfoBox("Selected Auto", (0, 4), lambda: autoSelector.get_sele
 gui.add_to_render(InfoBox("Alliance Color", (0, 5), lambda: get_alliance_color_string(), gui), "alliance_color")
 
 render_thread = vex.Thread(gui.render_task)
+# intake_blocker_thread = vex.Thread(hood.regulate_intake_speed)
 
 
 def start_auto_tracking():
@@ -260,11 +263,9 @@ def start_auto_tracking():
 
     #SKILLS 102
     # chassis.initialize(Pose(7.75, 52.5, 90))
-    chassis.initialize(Pose(0, 0, 180))
+    chassis.initialize(Pose(0, 0, 0))
     chassis.start_localization()
 
-def test_dsr():
-    chassis.distance_reset(distance_sensor_0, 90)
 
 
 def autonomous():
@@ -275,19 +276,53 @@ def autonomous():
     run_opcontrol = False
     timer = vex.Timer()
     start_time = timer.time(vex.SECONDS)
-    chassis.initialize(Pose(0, 0, 0))
-    chassis.start_localization()
+    # chassis.initialize(Pose(0, 0, 0))
+    # chassis.start_localization()
     
     # chassis.move_to_pose(Pose(48, 0, 0), 40)
     # print("encoder val: " + str(linear_tracker.encoder.position()))
-    chassis.set_brake_mode(vex.BrakeType.HOLD)
-    #p3 used to be 37,10
-    path = Path([CubicBezierCurve(Pose(0, 0, 0), Pose(24, 0, 0), Pose(20, 15, 0), Pose(40, 15, 0), 100, 0.1)])
-    chassis.follow(path, 10, look_ahead_scale = 0.09, min_speed = 35)  
+    # chassis.set_brake_mode(vex.BrakeType.HOLD)
+    #high goal segment
+    
+
+
+
+    # rush_7block_left()
+    # path = Path([CubicBezierCurve(Pose(0, 0, 0), Pose(24, 0, 0), Pose(20, 15, 0), Pose(40, 15, 0), 100, 0.1)])
+    # chassis.follow(path, 10, look_ahead_scale = 0.09, min_speed = 50, in_motion_chain = True)
+    # chassis.move_to_pose(Pose(80, 15, 0), 100, min_speed = 20)
     # chassis.move_to_pose(Pose(24, 0, 0), 100)
     # chassis.move_to_pose(Pose(24, 0, 0), 100, min_speed = 100, in_motion_chain = True)
     # chassis.stop()
-    # intake.score_long_goal()
+    # intake.score_low_goal()
+    # path = Path([CubicBezierCurve(chassis.get_pose(), Pose(24, 0, 0), Pose(20, 15, 0), Pose(40, 15, 0), 100, 0.1)])
+    # chassis.follow(path, 10, look_ahead_scale = 0.09, min_speed = 25)
+   
+    # vex.wait(500)
+    # intake.stop_intake()
+    # chassis.drive_for_time(50, 300)
+    # intake.eject_sequence()
+    localization.start_log_task()
+    skills()
+    # start_auto_tracking()
+
+
+    
+
+
+    # chassis.initialize(Pose(45.2, 91.7, 135))
+    # chassis.start_localization()
+    # chassis.set_brake_mode(vex.BrakeType.HOLD)
+    # path = Path([CubicBezierCurve(Pose(45.2, 91.7), Pose(23.070128876640915, 113.19258628656385, 0), Pose(20.37153049920045, 117.4535310930488, 0), Pose(6.961348729704847, 116.97228226568247, 0), 100, 0.1)])
+    # chassis.follow(path,
+    #     look_ahead=10.0,
+    #     look_ahead_scale=0.09,
+    #     min_speed=20,
+    #     timeout=2000, reverse=False,
+    #     in_motion_chain=True,
+    #     events=[]
+    # )
+    
     # # descore.extend()
     # chassis.drive_for_time(45, 1300)
     # chassis.drive_for_time(55, 800)
@@ -303,17 +338,17 @@ def autonomous():
     # intake.score_long_goal()
     # chassis.clear_park_zone()
     # chassis.exit_park_zone()
+    # chassis.turn_to_heading(0, 100, 200, 20, angular_early_exit_range=0)
     # lethread = vex.Thread(intake.score_low_goal)
     # vex.wait(2300)
     # chassis.drive_for_time(25, 150)
     # vex.wait(100)
     # chassis.drive_for_time(-30, 400)
-
-    # localization.start_log_task()
     # autoSelector.run_selected_auto()
     # chassis.clear_other_park_zone()
     # skills()
     # lethread = vex.Thread(intake.score_high_goal_skills)
+    # intake_thread = vex.Thread(intake.experimental_high_goal_skills)
     # intake_sorter.wait_until_color(vex.Color.BLUE, 4500)
     # intake.stop_intake()
     # intake.keep_high_goal()
