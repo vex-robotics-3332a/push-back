@@ -46,7 +46,7 @@ def skills():
             timeout=None,
             in_motion_chain=False,
             min_speed=0,
-            events=[MotionEvent(lambda: intake_lift.up(), Pose(44.15223919894419, 49.402076593561276))]
+            events=[MotionEvent(lambda: intake_lift.up(), Pose(44.15223919894419, 49.402076593561276)), MotionEvent(lambda: intake.stop_intake(), Pose(26.4955730043645, 67.9001799155443)), MotionEvent(lambda: intake.score_long_goal(), Pose(38.318571847571626, 55.59018173178423))]
         )
     chassis.turn_to_heading(
             heading=45,
@@ -60,7 +60,7 @@ def skills():
     intake.stop_intake()
     vex.wait(150)
     chassis.move_to_pose(
-            desired_pose=Pose(61.222233850788264, 61.06177829523273),
+            desired_pose=Pose(61.395391521100024, 61.234935965544494),
             speed=100,
             reverse=False,
             timeout=2100,
@@ -80,7 +80,7 @@ def skills():
         )
     vex.wait(3000)
     chassis.move_to_pose(
-            desired_pose=Pose(51.19830782652278, 56.96802634826806),
+            desired_pose=Pose(54.685408516729694, 54.52495296117416),
             speed=30,
             reverse=True,
             timeout=1000,
@@ -161,22 +161,13 @@ def skills():
             lock_side=None,
         )
     chassis.move_to_pose(
-            desired_pose=Pose(16.251819444444443, 118.74280555555555),
-            speed=30,
-            reverse=True,
-            timeout=None,
-            in_motion_chain=True,
-            min_speed=25,
-            events=[MotionEvent(lambda: intake.spin_first_stage(-10), Pose(8.863131955697591, 116.8716899050849)), MotionEvent(lambda: intake.score_long_goal(), Pose(13.910601978424063, 118.14991424048804))]
-        )
-    chassis.move_to_pose(
-            desired_pose=Pose(36.389584417119245, 129.01232613455912),
+            desired_pose=Pose(36.57896879732795, 127.62464889507888),
             speed=100,
             reverse=True,
             timeout=None,
             in_motion_chain=True,
             min_speed=50,
-            events=[MotionEvent(lambda: intake.stop_intake(), Pose(26.320701930781844, 123.87756584505733))]
+            events=[]
         )
     chassis.turn_to_heading(
             heading=185.0,
@@ -231,12 +222,12 @@ def skills():
         )
     intake.score_long_goal()
     chassis.move_to_pose(
-            desired_pose=Pose(94.67254820543545, 117.03311463525027),
+            desired_pose=Pose(94.56336388295789, 117.03311463525027),
             speed=100,
             reverse=True,
             timeout=1000,
             in_motion_chain=True,
-            min_speed=60,
+            min_speed=30,
             events=[MotionEvent(lambda: hood.open(), Pose(104.17179739703005, 117.03311463525027))]
         )
     hood.open()
@@ -282,7 +273,7 @@ def skills():
             reverse=True,
             timeout=900,
             in_motion_chain=True,
-            min_speed=40,
+            min_speed=30,
             events=[MotionEvent(lambda: hood.open(), Pose(100.52143350814117, 117.0))]
         )
     hood.open()
@@ -320,7 +311,7 @@ def skills():
             90
         )
     chassis.move_to_pose(
-            desired_pose=Pose(110.40695589419859, 71.47190904744585),
+            desired_pose=Pose(110.40695589419859, 72.1944491387352),
             speed=80,
             reverse=True,
             timeout=None,
@@ -372,7 +363,7 @@ def skills():
             timeout=None,
             in_motion_chain=False,
             min_speed=15,
-            events=[MotionEvent(lambda: scraper.extend(), Pose(97.66012448246438, 52.89405103291674)), MotionEvent(lambda: intake.spin_first_stage(-50), Pose(104.40209803182486, 62.720134338798424)), MotionEvent(lambda: intake.score_long_goal(), Pose(98.2208869707221, 53.711333818749765))]
+            events=[MotionEvent(lambda: scraper.extend(), Pose(97.66012448246438, 52.89405103291674)), MotionEvent(lambda: intake.score_long_goal(), Pose(108.72512737697117, 69.68937517299722)), MotionEvent(lambda: intake.stop_intake(), Pose(99.13318482808425, 55.40223155880569))]
         )
     chassis.turn_to_heading(
             heading=270.0,
@@ -393,13 +384,13 @@ def skills():
         )
     intake.stop_intake()
     chassis.move_to_pose(
-            desired_pose=Pose(79.27073888888887, 61.09914722222222),
-            speed=30,
+            desired_pose=Pose(77.92510707598719, 62.574240906450854),
+            speed=35,
             reverse=True,
             timeout=600,
             in_motion_chain=False,
             min_speed=5,
-            events=[MotionEvent(lambda: intake.score_high_goal_skills(), Pose(82.91110490075332, 57.02633640968086))]
+            events=[MotionEvent(lambda: intake.score_high_goal_skills(), Pose(81.50946144769111, 57.502613826002644)), MotionEvent(lambda: intake_lift.up(), Pose(83.26960340430828, 55.0121280405893))]
         )
     intake_sorter.wait_until_color(vex.Color.BLUE, 3500)
     intake.stop_intake()
@@ -412,7 +403,7 @@ def skills():
             timeout=None,
             in_motion_chain=True,
             min_speed=40,
-            events=[MotionEvent(lambda: intake.score_long_goal(), Pose(87.95978968559041, 51.90563731528564))]
+            events=[MotionEvent(lambda: intake.score_long_goal(), Pose(87.86466419837755, 52.04312820830559)), MotionEvent(lambda: intake_lift.down(), Pose(85.4830473233712, 54.56648769059053))]
         )
     descore.retract()
     chassis.turn_to_heading(
@@ -456,7 +447,7 @@ def skills():
             timeout=None,
             in_motion_chain=True,
             min_speed=50,
-            events=[MotionEvent(lambda: intake.stop_intake(), Pose(117.94052777777776, 17.354951388888885))]
+            events=[]
         )
     chassis.turn_to_heading(
             heading=5.0,
@@ -511,12 +502,12 @@ def skills():
         )
     intake.score_long_goal()
     chassis.move_to_pose(
-            desired_pose=Pose(46.10412506420518, 23.4276674991939),
+            desired_pose=Pose(46.21331944415178, 23.4276674991939),
             speed=100,
             reverse=True,
             timeout=900,
             in_motion_chain=True,
-            min_speed=60,
+            min_speed=30,
             events=[MotionEvent(lambda: hood.open(), Pose(38.434799999999996, 23.4276674991939))]
         )
     hood.open()
@@ -562,7 +553,7 @@ def skills():
             reverse=True,
             timeout=1000,
             in_motion_chain=True,
-            min_speed=60,
+            min_speed=30,
             events=[MotionEvent(lambda: hood.open(), Pose(37.87320555555555, 23.672888888888885))]
         )
     hood.open()

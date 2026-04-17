@@ -252,7 +252,7 @@ gui.add_to_render(InfoBox("Selected Auto", (0, 4), lambda: autoSelector.get_sele
 gui.add_to_render(InfoBox("Alliance Color", (0, 5), lambda: get_alliance_color_string(), gui), "alliance_color")
 
 render_thread = vex.Thread(gui.render_task)
-# intake_blocker_thread = vex.Thread(hood.regulate_intake_speed)
+intake_blocker_thread = vex.Thread(hood.regulate_intake_speed)
 
 
 def start_auto_tracking():

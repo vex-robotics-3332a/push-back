@@ -26,28 +26,35 @@ class Hood:
     
     def regulate_intake_speed(self):
         #point of this is intake doesn't burn itself out when the blocker is closed
-        last_100_scoring_torque = [0]*100
-        #python stacks or something
         hood_stopped = False
+        previous_intake_state = IntakeStates.OFF
         while True:
             intake_state = intake.get_state()
+            if intake_state != previous_intake_state:
+                vex.wait(400)
+
             if self.hood_state == HoodStates.CLOSED and intake_state == IntakeStates.LONG_GOAL:
                 if hood_stopped:
                     intake.spin_scoring_stage(10)
-                
-                scoring_torque = intake.scoring_stage_motor.torque()
                 second_stage_torque = intake.second_stage_motor.torque()
-                last_100_scoring_torque.append(scoring_torque)
-                last_100_scoring_torque.pop(0)
+                first_stage_torque = intake.first_stage_motor.torque()
+                first_stage_velocity = intake.first_stage_motor.velocity()
 
-                if sum(last_100_scoring_torque)/100 > 0.55:
-                    hood_stopped = True
-                
-                
+                if first_stage_torque > 0.4 or first_stage_velocity < 25:
+                    intake.stop_intake()
+                    intake.spin_second_stage(-20)
+                    vex.wait(125)
+                    if intake_state == IntakeStates.LONG_GOAL:
+                        intake.score_long_goal()
+                        vex.wait(300)
+
                 if second_stage_torque > 0.5:
                     intake.spin_second_stage(-20)
                     vex.wait(75)
-                    intake.spin_second_stage(100)
+                    if intake_state == IntakeStates.LONG_GOAL:
+                        intake.spin_second_stage(100)
+                
+                
 
 
             elif self.hood_state == HoodStates.OPEN and intake_state == IntakeStates.LONG_GOAL:
@@ -56,4 +63,5 @@ class Hood:
 
             elif intake_state != IntakeStates.LONG_GOAL:
                 hood_stopped = False
+            previous_intake_state = intake_state
             vex.wait(10, vex.MSEC)
