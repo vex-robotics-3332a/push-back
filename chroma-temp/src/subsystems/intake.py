@@ -241,6 +241,7 @@ class Intake:
             self.stop_intake()
     
     def high_vel_high_goal(self):
+        self.intake_mode = IntakeStates.HIGH_GOAL
         self.scoring_stage_velocity = -40
         self.second_stage_velocity = -100
         self.first_stage_velocity = -100
@@ -250,7 +251,6 @@ class Intake:
         self.spin_scoring_stage(self.scoring_stage_velocity)
         vex.wait(200, vex.MSEC)
         self.stop_intake()
-        self.intake_mode = IntakeStates.HIGH_GOAL
         self.scoring_stage_velocity = -40
         self.second_stage_velocity = 50
         self.first_stage_velocity = 70
@@ -325,13 +325,13 @@ class Intake:
         if self.intake_mode != IntakeStates.OFF:
             self.stop_intake()
         else:
-            self.score_high_goal_skills()
+            self.high_vel_high_goal()
     
     def toggle_low_goal(self):
         if self.intake_mode != IntakeStates.OFF:
             self.stop_intake()
         else:   
-            self.score_low_goal()
+            self.score_low_goal_match()
 
 class IntakeSorter:
     def __init__(self, intake: Intake, long_goal_sorter: vex.Optical, high_goal_sorter: vex.Optical, alliance_color: vex.Color):

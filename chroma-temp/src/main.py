@@ -305,8 +305,9 @@ def autonomous():
     # intake.stop_intake()
     # chassis.drive_for_time(50, 300)
     # intake.eject_sequence()
-    localization.start_log_task()
-    skills()
+    # localization.start_log_task()
+    # skills()
+    autoSelector.run_selected_auto()
     # start_auto_tracking()
 
 
