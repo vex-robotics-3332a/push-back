@@ -246,7 +246,7 @@ class Chassis:
         while timeout_timer.time(vex.MSEC) < timeout:
             robot_pose = self.localization.pose
             #for desmos logging
-            print("(" + str(round(robot_pose.x, 2)) + ", " + str(round(robot_pose.y, 2)) + ")")
+            # print("(" + str(round(robot_pose.x, 2)) + ", " + str(round(robot_pose.y, 2)) + ")")
             if path.done(robot_pose, 0):
                 break
 

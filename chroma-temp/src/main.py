@@ -51,7 +51,7 @@ has_run_auto = False
 drivetrain = DriveWrapper(
                         left_motor_group=(left_motor_a, left_motor_b, left_motor_c),
                         right_motor_group=(right_motor_a, right_motor_b, right_motor_c),
-                        left_ignore = (0,),
+                        left_ignore = (0, 1),
                         right_ignore = (),
                         wheel_diameter=3.25,
                         gear_ratio=36/48,
@@ -227,6 +227,8 @@ class AutoSelector:
 
 from autos.rush_7block_left import rush_7block_left
 from autos.rush_7block_right import rush_7block_right
+from autos.rush_6_block_left import rush_6_block_left
+from autos.rush_6_block_right import rush_6_block_right
 from autos.rush_high_goal import rush_high_goal
 from autos.rush_low_goal import rush_low_goal
 from autos.rush_low_goal_elim import rush_low_goal_elim
@@ -235,13 +237,14 @@ from autos.skills import skills
 from autos.interview_demo import interview_demo
 autos = {
     "rush_low_goal_elim": rush_low_goal_elim,
+    "rush_6_block_left": rush_6_block_left,
+    "rush_6_block_right": rush_6_block_right,
     "rush_7block_left": rush_7block_left,
     "rush_7block_right": rush_7block_right,
     "rush_high_goal": rush_high_goal,
     "rush_low_goal": rush_low_goal,
     "sawp": sawp,
     "skills": skills
-
 }
 autoSelector = AutoSelector(autos=autos)
 

@@ -25,14 +25,23 @@ class Intake:
     def get_scoring_stage_pos(self):
         return self.scoring_stage_motor.position()
 
-    def spin_first_stage(self, percent):
-        self.first_stage_motor.spin(vex.FORWARD, percent, vex.PERCENT)
+    def spin_first_stage(self, percent, units=vex.PERCENT):
+        if units == vex.PERCENT:
+            self.first_stage_motor.spin(vex.FORWARD, percent, vex.PERCENT)
+        elif units == vex.VOLT:
+            self.first_stage_motor.spin(vex.FORWARD, percent * 12 / 100, vex.VOLT)
 
-    def spin_second_stage(self, percent):
-        self.second_stage_motor.spin(vex.FORWARD, percent, vex.PERCENT)
+    def spin_second_stage(self, percent, units=vex.PERCENT):
+        if units == vex.PERCENT:
+            self.second_stage_motor.spin(vex.FORWARD, percent, vex.PERCENT)
+        elif units == vex.VOLT:
+            self.second_stage_motor.spin(vex.FORWARD, percent * 12 / 100, vex.VOLT)
 
-    def spin_scoring_stage(self, percent):
-        self.scoring_stage_motor.spin(vex.REVERSE, percent, vex.PERCENT)
+    def spin_scoring_stage(self, percent, units=vex.PERCENT):
+        if units == vex.PERCENT:
+            self.scoring_stage_motor.spin(vex.REVERSE, percent, vex.PERCENT)
+        elif units == vex.VOLT:
+            self.scoring_stage_motor.spin(vex.REVERSE, percent * 12 / 100, vex.VOLT)
     
     def get_state(self):
         return self.intake_mode
@@ -61,6 +70,16 @@ class Intake:
 
         self.intake_mode = IntakeStates.LONG_GOAL
     
+    def score_long_goal_volts(self):
+        self.intake_mode = IntakeStates.LONG_GOAL
+        self.first_stage_velocity = 100
+        self.second_stage_velocity = 100
+        self.scoring_stage_velocity = 100
+
+        self.spin_first_stage(self.first_stage_velocity, vex.VOLT)
+        self.spin_second_stage(self.second_stage_velocity, vex.VOLT)
+        self.spin_scoring_stage(self.scoring_stage_velocity)
+    
     def low_vel_long_goal(self):
         self.intake_mode = IntakeStates.LOW_VEL_LONG_GOAL
         self.first_stage_velocity = 100
@@ -87,7 +106,7 @@ class Intake:
         self.spin_first_stage(self.first_stage_velocity)
         self.spin_second_stage(self.second_stage_velocity)
         self.spin_scoring_stage(self.scoring_stage_velocity)
-        vex.wait(550, vex.MSEC)
+        vex.wait(450, vex.MSEC)
         self.first_stage_velocity = 100
         self.second_stage_velocity = 45
         self.scoring_stage_velocity = 50
@@ -143,13 +162,13 @@ class Intake:
         self.intake_mode = IntakeStates.HIGH_GOAL
         self.scoring_stage_velocity = 20
         self.second_stage_velocity = -100
-        self.first_stage_velocity = -100
+        self.first_stage_velocity = -85
 
         self.spin_first_stage(self.first_stage_velocity)
         self.spin_second_stage(self.second_stage_velocity)
         self.spin_scoring_stage(self.scoring_stage_velocity)
 
-        vex.wait(200, vex.MSEC)
+        vex.wait(250, vex.MSEC)
         self.scoring_stage_velocity = -50
         self.second_stage_velocity = 0
         self.first_stage_velocity = 0   
@@ -169,7 +188,7 @@ class Intake:
         self.spin_scoring_stage(self.scoring_stage_velocity)
         vex.wait(400, vex.MSEC)
         self.scoring_stage_velocity = -35
-        self.second_stage_velocity = 55
+        self.second_stage_velocity = 50
         self.first_stage_velocity = 80
 
         self.spin_first_stage(self.first_stage_velocity)
@@ -177,14 +196,14 @@ class Intake:
         self.spin_scoring_stage(self.scoring_stage_velocity)
         vex.wait(500, vex.MSEC)
         self.scoring_stage_velocity = -30
-        self.second_stage_velocity = 50
+        self.second_stage_velocity = 45
         self.first_stage_velocity = 70
 
         self.spin_first_stage(self.first_stage_velocity)
         self.spin_second_stage(self.second_stage_velocity)
         self.spin_scoring_stage(self.scoring_stage_velocity)
         vex.wait(900)
-        self.scoring_stage_velocity = -20
+        self.scoring_stage_velocity = -25
         self.second_stage_velocity = 40
         self.first_stage_velocity = 55
 
@@ -192,7 +211,7 @@ class Intake:
         self.spin_second_stage(self.second_stage_velocity)
         self.spin_scoring_stage(self.scoring_stage_velocity)
         vex.wait(300)
-        self.scoring_stage_velocity = -15
+        self.scoring_stage_velocity = -20
         self.second_stage_velocity = 35
         self.first_stage_velocity = 45
 
@@ -249,7 +268,7 @@ class Intake:
         self.spin_second_stage(self.second_stage_velocity)
         self.spin_scoring_stage(self.scoring_stage_velocity)
         vex.wait(200)
-        self.scoring_stage_velocity = -15
+        self.scoring_stage_velocity = -20
         self.second_stage_velocity = -10
         self.first_stage_velocity = -80
 
@@ -300,7 +319,7 @@ class Intake:
         if self.intake_mode != IntakeStates.OFF:
             self.stop_intake()
         else:
-            self.score_long_goal()
+            self.score_long_goal_volts()
     
     def toggle_high_goal(self):
         if self.intake_mode != IntakeStates.OFF:
@@ -425,6 +444,11 @@ class IntakeLift:
     def down(self):
         self.lifted = False
         self.lift.set(False)
+    
+    def high_goal_up(self):
+        self.up()
+        vex.wait(1000)
+        self.down()
     
     def toggle(self):
         if self.lifted:

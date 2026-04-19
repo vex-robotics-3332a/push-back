@@ -43,6 +43,7 @@ class Hood:
                 if first_stage_torque > 0.4 or first_stage_velocity < 25:
                     intake.stop_intake()
                     intake.spin_second_stage(-20)
+                    intake.spin_first_stage(-30)
                     vex.wait(125)
                     if intake_state == IntakeStates.LONG_GOAL:
                         intake.score_long_goal()
