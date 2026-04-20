@@ -91,6 +91,42 @@ class Chassis:
             self.drive_wrapper.stop_left()
             self.drive_wrapper.stop_right()
     
+    def turn_to_point(self, point, speed, timeout=1000, min_speed=0, lock_side=None, in_motion_chain=False, angular_early_exit_range=None):
+        if angular_early_exit_range is None:
+            angular_early_exit_range = self.angular_early_exit_range
+        self.motion_control.reset_pid()
+        error = angle_difference(self.localization.pose.heading, self.localization.pose.angle_to(point))
+        timer = vex.Timer()
+        start_time = timer.time(vex.MSEC)
+
+        previous_vel = (abs(self.drive_wrapper.get_left_velocity()) + abs(self.drive_wrapper.get_right_velocity())) / 2
+        #if the previous velocity was a turn then this ensures it won't be 0
+        self.motion_control.angular_pid.set_inital_output_power(previous_vel)
+        self.motion_control.angular_pid.set_min_power(min_speed)
+
+        while abs(error) > angular_early_exit_range:
+            if (timer.time(vex.MSEC) - start_time) > timeout:
+                break
+
+            robot_pose = self.localization.pose
+            target_heading = robot_pose.angle_to(point)
+            error = angle_difference(robot_pose.heading, target_heading)
+            angular_speed = self.motion_control.get_angular_power(speed, robot_pose.heading, target_heading)
+            if lock_side == None:
+                self.drive_wrapper.spin_left_v(-angular_speed)
+                self.drive_wrapper.spin_right_v(angular_speed)
+            if lock_side == vex.LEFT:
+                self.drive_wrapper.spin_right_v(angular_speed * 2)
+                self.drive_wrapper.stop_left()
+            if lock_side == vex.RIGHT:
+                self.drive_wrapper.spin_left_v(-angular_speed * 2)
+                self.drive_wrapper.stop_right()
+            vex.wait(10, vex.MSEC)
+        print('Turn to point complete')
+        if not in_motion_chain:
+            self.drive_wrapper.stop_left()
+            self.drive_wrapper.stop_right()
+    
     def stop(self):
         self.drive_wrapper.stop_left()
         self.drive_wrapper.stop_right()
@@ -246,7 +282,7 @@ class Chassis:
         while timeout_timer.time(vex.MSEC) < timeout:
             robot_pose = self.localization.pose
             #for desmos logging
-            # print("(" + str(round(robot_pose.x, 2)) + ", " + str(round(robot_pose.y, 2)) + ")")
+            print("(" + str(round(robot_pose.x, 2)) + ", " + str(round(robot_pose.y, 2)) + ")")
             if path.done(robot_pose, 0):
                 break
 
@@ -255,7 +291,7 @@ class Chassis:
             #At least in vex +- up to 1" in lookahead isn't too bad
 
             #dynamic lookahead
-            velocity = (self.drive_wrapper.get_left_velocity() + self.drive_wrapper.get_right_velocity()) / 2
+            velocity = abs((self.drive_wrapper.get_left_velocity() + self.drive_wrapper.get_right_velocity()) / 2)
             dynamic_look_ahead = look_ahead + velocity * look_ahead_scale
             while True:
                 if path.get_current().distance_to(robot_pose) >= dynamic_look_ahead:

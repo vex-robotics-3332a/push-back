@@ -184,16 +184,10 @@ def op_control():
         intake_sorter_thread.stop()
     chassis.set_brake_mode(vex.BrakeType.COAST)
     run_opcontrol = True
-
-    if autoSelector.get_selected_auto() == "skills":
-        #Automacro for skills thing
-        autonomous()
-        return
-    else:
-        while True:
-            if run_opcontrol:
-                chassis.op_control()
-            vex.wait(20, vex.MSEC)
+    while True:
+        if run_opcontrol:
+            chassis.op_control()
+        vex.wait(20, vex.MSEC)
 
 # localization_logger = vex.Thread(localization_log)
 # mcl_logger = vex.Thread(log_mcl_info)
@@ -226,21 +220,22 @@ class AutoSelector:
     
 
 from autos.rush_7block_left import rush_7block_left
+from autos.split_6_3_left import split_6_3_left
 from autos.rush_7block_right import rush_7block_right
+from autos.split_6_3_right import split_6_3_right
 from autos.rush_6_block_left import rush_6_block_left
 from autos.rush_6_block_right import rush_6_block_right
 from autos.rush_high_goal import rush_high_goal
 from autos.rush_low_goal import rush_low_goal
-from autos.rush_low_goal_elim import rush_low_goal_elim
 from autos.sawp import sawp
 from autos.skills import skills
-from autos.interview_demo import interview_demo
 autos = {
-    "rush_low_goal_elim": rush_low_goal_elim,
     "rush_6_block_left": rush_6_block_left,
     "rush_6_block_right": rush_6_block_right,
     "rush_7block_left": rush_7block_left,
+    "split_6+3_left": split_6_3_left,
     "rush_7block_right": rush_7block_right,
+    "split_6+3_right": split_6_3_right,
     "rush_high_goal": rush_high_goal,
     "rush_low_goal": rush_low_goal,
     "sawp": sawp,
@@ -279,7 +274,7 @@ def autonomous():
     run_opcontrol = False
     timer = vex.Timer()
     start_time = timer.time(vex.SECONDS)
-    # chassis.initialize(Pose(0, 0, 0))
+    # chassis.initialize(Pose(24.25, 85.64578349878066, 0))
     # chassis.start_localization()
     
     # chassis.move_to_pose(Pose(48, 0, 0), 40)
@@ -307,10 +302,10 @@ def autonomous():
     # intake.eject_sequence()
     # localization.start_log_task()
     # skills()
-    autoSelector.run_selected_auto()
+    
     # start_auto_tracking()
-
-
+    # autoSelector.run_selected_auto()
+    sawp()
     
 
 
